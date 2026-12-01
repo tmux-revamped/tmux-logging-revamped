@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154
 
 # shellcheck source=test/server_helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/server_helpers.bash"
@@ -87,7 +86,7 @@ bats_require_minimum_version 1.5.0
   # Arrange
   setting clear_key M-c
   load_plugin
-  tmux send-keys -t %0 'i=0; while [ $i -lt 80 ]; do echo row$i; i=$((i+1)); done' Enter
+  tmux send-keys -t %0 "i=0; while [ \$i -lt 80 ]; do echo row\$i; i=\$((i+1)); done" Enter
   wait_for pane_shows %0 row79
 
   # Act

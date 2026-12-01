@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154
 
 # shellcheck source=test/logging_helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/logging_helpers.bash"
@@ -32,7 +31,7 @@ source "${BATS_TEST_DIRNAME:-.}/logging_helpers.bash"
 
 @test "logging - the log folder expands a leading tilde and nothing else" {
   # Arrange
-  local script='for value in "~" "~/logs/tmux" "/var/log/tmux" "~user/x"; do LOGGING_REVAMPED_S_path="${value}"; logging_revamped_dir; done'
+  local script="for value in \"~\" \"~/logs/tmux\" \"/var/log/tmux\" \"~user/x\"; do LOGGING_REVAMPED_S_path=\"\${value}\"; logging_revamped_dir; done"
 
   # Act
   lib_run logging "${script}"
@@ -180,7 +179,7 @@ KEYS
 @test "logging - an empty argument reaches tmux as an empty argument" {
   # Arrange
   export REVAMPED_TEST_TMUX_ARGV="${BATS_TEST_TMPDIR}/argv"
-  quiet tmux 'for word in "$@"; do printf "[%s]" "${word}"; done >>"'"${BATS_TEST_TMPDIR}"'/argv"'
+  quiet tmux "for word in \"\$@\"; do printf \"[%s]\" \"\${word}\"; done >>\"""${BATS_TEST_TMPDIR}"'/argv"'
   local script='LOGGING_REVAMPED_PLAN=""; logging_revamped_emit display-menu a "" b; logging_revamped_emit display-message c; logging_revamped_send; logging_revamped_send_each'
 
   # Act
@@ -193,7 +192,7 @@ KEYS
 
 @test "logging - versions compare by number and a setting name comes from its long option" {
   # Arrange
-  local script='for pair in "3.6 3.1" "3.1 3.1" "3.0 3.1" "3.10 3.9" "x 3.1"; do set -- ${pair}; if logging_revamped_version_ge "$1" "$2"; then printf y; else printf n; fi; done; printf "[%s]" "$(logging_revamped_parse_version "tmux next-3.7")" "$(logging_revamped_setting_name --retain-days)" "$(logging_revamped_setting_name --nope)"'
+  local script="for pair in \"3.6 3.1\" \"3.1 3.1\" \"3.0 3.1\" \"3.10 3.9\" \"x 3.1\"; do set -- \${pair}; if logging_revamped_version_ge \"\$1\" \"\$2\"; then printf y; else printf n; fi; done; printf \"[%s]\" \"\$(logging_revamped_parse_version \"tmux next-3.7\")\" \"\$(logging_revamped_setting_name --retain-days)\" \"\$(logging_revamped_setting_name --nope)\""
 
   # Act
   lib_run logging "${script}"
@@ -207,7 +206,7 @@ KEYS
   option pager "bat -p"
   option rolling 1
   export LOGGING_REVAMPED_ROLLING=0
-  local script='logging_revamped_load; printf "[%s]" "${LOGGING_REVAMPED_S_pager}" "${LOGGING_REVAMPED_S_rolling}" "${LOGGING_REVAMPED_S_menu_key}" "${LOGGING_REVAMPED_S_status_on}" "${LOGGING_REVAMPED_S_pane}" "${LOGGING_REVAMPED_S_session}" "${LOGGING_REVAMPED_S_window_id}"'
+  local script="logging_revamped_load; printf \"[%s]\" \"\${LOGGING_REVAMPED_S_pager}\" \"\${LOGGING_REVAMPED_S_rolling}\" \"\${LOGGING_REVAMPED_S_menu_key}\" \"\${LOGGING_REVAMPED_S_status_on}\" \"\${LOGGING_REVAMPED_S_pane}\" \"\${LOGGING_REVAMPED_S_session}\" \"\${LOGGING_REVAMPED_S_window_id}\""
 
   # Act
   lib_run logging "${script}"
@@ -216,4 +215,15 @@ KEYS
   [[ "${output}" == "[bat -p][0][M-l][*][%1][work][@5]" ]]
   run sent '^display-message -p'
   [[ "${output}" == "1" ]]
+}
+
+@test "logging - an indicator of several lines keeps every line of both states" {
+  # Arrange
+  local script="LOGGING_REVAMPED_S_status_on=\"a\${REVAMPED_TMUX_NEWLINE}b\" LOGGING_REVAMPED_S_status_off=\"c\${REVAMPED_TMUX_NEWLINE}d\"; logging_revamped_status_format"
+
+  # Act
+  lib_run logging "${script}"
+
+  # Assert
+  [[ "${output}" == $'#{?pane_pipe,a\nb,c\nd}' ]]
 }

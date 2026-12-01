@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154
 
 # shellcheck source=test/logging_helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/logging_helpers.bash"
@@ -10,9 +9,9 @@ tool_path() {
 
 lacks() {
   local line
-  for line in "${lines[@]}"; do
+  while IFS= read -r line; do
     [[ "${line}" != *"$1"* ]] || return 1
-  done
+  done <<<"${output?}"
 }
 
 @test "plan - by default only the menu key is bound, to a menu of every action that starts no process" {
@@ -70,7 +69,7 @@ lacks() {
 @test "plan - the default menu key someone else holds is left alone and named" {
   # Arrange
   printf 'bind-key    -T prefix       M-l               display-message mine\n' >"${FAKE}/keys"
-  local script='logging_revamped_plan; logging_revamped_lines; printf "[%s]" "${LOGGING_REVAMPED_SKIPPED}"'
+  local script="logging_revamped_plan; logging_revamped_lines; printf \"[%s]\" \"\${LOGGING_REVAMPED_SKIPPED}\""
 
   # Act
   lib_run logging "${script}"
@@ -83,7 +82,7 @@ lacks() {
   # Arrange
   printf '%s\n' 'bind-key    -T prefix       M-l               display-menu -T Logging a "" b' 'bind-key    -T prefix       L                 switch-client -l' >"${FAKE}/keys"
   option toggle_key L
-  local script='logging_revamped_plan; logging_revamped_lines | cut -c1-40; printf "[%s]" "${LOGGING_REVAMPED_SKIPPED}"'
+  local script="logging_revamped_plan; logging_revamped_lines | cut -c1-40; printf \"[%s]\" \"\${LOGGING_REVAMPED_SKIPPED}\""
 
   # Act
   lib_run logging "${script}"
@@ -98,7 +97,7 @@ lacks() {
   # Arrange
   option toggle_key M-x
   option save_key M-x
-  local script='logging_revamped_plan; logging_revamped_lines | grep -c " M-x "; printf "[%s]" "${LOGGING_REVAMPED_SKIPPED}"'
+  local script="logging_revamped_plan; logging_revamped_lines | grep -c \" M-x \"; printf \"[%s]\" \"\${LOGGING_REVAMPED_SKIPPED}\""
 
   # Act
   lib_run logging "${script}"
@@ -136,26 +135,14 @@ lacks() {
   [[ -z "${output}" ]]
 }
 
-@test "plan - a setting from the environment rides on a binding with nothing else said, since the environment is read to the end" {
+@test "plan - a setting from the environment rides on a binding with nothing else said, and a line inside another value does not" {
   # Arrange
   option toggle_key L
   option menu_key off
-  mkdir -p "${BATS_TEST_TMPDIR}/stubs"
-  cat >"${BATS_TEST_TMPDIR}/stubs/env" <<'STUB'
-#!/bin/sh
-{ set +x; } 2>/dev/null
-trap '' PIPE
-printf 'LOGGING_REVAMPED_PATH=/tmp/logs\n'
-count=0
-while [ "${count}" -lt 4000 ]; do
-  printf 'FILLER_%s=%0100d\n' "${count}" 0 || exit 1
-  count=$((count + 1))
-done
-STUB
-  chmod +x "${BATS_TEST_TMPDIR}/stubs/env"
+  local logs=/tmp/logs side=$'x\nLOGGING_REVAMPED_ROLLING=1'
 
   # Act
-  planned
+  LOGGING_REVAMPED_PATH="${logs}" LOGGING_REVAMPED_SIDE="${side}" planned
 
   # Assert
   [[ "${lines[0]}" == *"/bin/logging-revamped' --path '/tmp/logs' toggle" ]]
@@ -167,7 +154,8 @@ STUB
   option pager most
   option toggle_key L
   option menu_key off
-  export LOGGING_REVAMPED_PATH="/tmp/my logs" LOGGING_REVAMPED_ROLLING=1
+  export LOGGING_REVAMPED_PATH="/tmp/my logs"
+  export LOGGING_REVAMPED_ROLLING=1
 
   # Act
   planned
@@ -181,8 +169,14 @@ STUB
   # Arrange
   option toggle_key L
   option menu_key off
-  export LOGGING_REVAMPED_STATUS_ON=on LOGGING_REVAMPED_STATUS_OFF=off LOGGING_REVAMPED_COLOR=1 LOGGING_REVAMPED_OUTPUT_ONLY=1
-  export LOGGING_REVAMPED_PROMPT_PATTERN='^x' LOGGING_REVAMPED_PAGER=most LOGGING_REVAMPED_RETAIN_DAYS=7 LOGGING_REVAMPED_RETAIN_MAX=9
+  export LOGGING_REVAMPED_STATUS_ON=on
+  export LOGGING_REVAMPED_STATUS_OFF=off
+  export LOGGING_REVAMPED_COLOR=1
+  export LOGGING_REVAMPED_OUTPUT_ONLY=1
+  export LOGGING_REVAMPED_PROMPT_PATTERN='^x'
+  export LOGGING_REVAMPED_PAGER=most
+  export LOGGING_REVAMPED_RETAIN_DAYS=7
+  export LOGGING_REVAMPED_RETAIN_MAX=9
 
   # Act
   planned
@@ -210,9 +204,9 @@ STUB
   # Arrange
   local locale=C.UTF-8
   [[ "${OSTYPE}" != darwin* ]] || locale=en_US.UTF-8
-  mkdir -p "${LOGS}"
-  : >"${LOGS}/tmux-work-1.log"
-  : >"${LOGS}/tmux-z"$'\xc3\xbc'"rich.log"
+  LC_ALL="${locale}" mkdir -p "${LOGS}"
+  LC_ALL="${locale}" : >"${LOGS}/tmux-work-1.log"
+  LC_ALL="${locale}" : >"${LOGS}/tmux-z"$'\xc3\xbc'"rich.log"
   local script='LOGGING_REVAMPED_DIR="'"${LOGS}"'"; logging_revamped_files | tr "\n" " "'
 
   # Act

@@ -3,9 +3,11 @@
 [ -n "${LOGGING_REVAMPED_LOGGING_LOADED:-}" ] && return 0
 LOGGING_REVAMPED_LOGGING_LOADED=1
 
-# shellcheck source=SCRIPTDIR/state.sh
+# shellcheck source=SCRIPTDIR/../lib/state.sh
 . "${REVAMPED_LIB:?}/state.sh"
-# shellcheck source=SCRIPTDIR/command.sh
+# shellcheck source=SCRIPTDIR/../lib/tmux.sh
+. "${REVAMPED_LIB}/tmux.sh"
+# shellcheck source=SCRIPTDIR/../lib/command.sh
 . "${REVAMPED_LIB}/command.sh"
 
 logging_revamped_format() {
@@ -13,23 +15,17 @@ logging_revamped_format() {
 }
 
 logging_revamped_resolve() {
-  env | LOGGING_REVAMPED_ROWS="${LOGGING_REVAMPED_SETTINGS}" LOGGING_REVAMPED_LIVE="$1" awk '
+  logging_revamped_resolve_rows="${LOGGING_REVAMPED_SETTINGS}" logging_revamped_resolve_values="$1" awk "${REVAMPED_TMUX_CODEC}"'
     BEGIN {
-      count = split(ENVIRON["LOGGING_REVAMPED_ROWS"], rows, "\n")
-      split(ENVIRON["LOGGING_REVAMPED_LIVE"], live, "\t")
+      count = split(ENVIRON["logging_revamped_resolve_rows"], rows, "\n")
+      split(ENVIRON["logging_revamped_resolve_values"], live, "\t")
       for (i = 1; i <= count; i++) {
         split(rows[i], field, "\t")
         name[i] = field[1]
-        value[i] = (live[i] != "") ? live[i] : field[2]
-        want["LOGGING_REVAMPED_" toupper(field[1])] = i
+        value[i] = (live[i] != "") ? live[i] : revamped_encode(field[2])
+        key = "LOGGING_REVAMPED_" toupper(field[1])
+        if (key in ENVIRON) { value[i] = revamped_encode(ENVIRON[key]) }
       }
-    }
-    {
-      at = index($0, "=")
-      key = substr($0, 1, at - 1)
-      if (key in want) { value[want[key]] = substr($0, at + 1) }
-    }
-    END {
       for (i = 1; i <= count; i++) { print name[i] "\t" value[i] }
       print "piped\t" live[count + 1]
       print "pane\t" live[count + 2]
@@ -43,17 +39,16 @@ logging_revamped_resolve() {
 }
 
 logging_revamped_setting_rows() {
-  logging_revamped_setting_rows_format=$(logging_revamped_format)
-  logging_revamped_setting_rows_live=$(tmux display-message -p "${logging_revamped_setting_rows_format}" 2>/dev/null) || logging_revamped_setting_rows_live=""
+  logging_revamped_setting_rows_format=$(logging_revamped_format) || return
+  logging_revamped_setting_rows_live=$(revamped_tmux_fields "${logging_revamped_setting_rows_format}") || return
   logging_revamped_resolve "${logging_revamped_setting_rows_live}"
 }
 
 logging_revamped_load() {
-  logging_revamped_load_values=$(logging_revamped_setting_rows)
+  logging_revamped_load_values=$(logging_revamped_setting_rows) || return
   while IFS='	' read -r logging_revamped_load_name logging_revamped_load_value; do
-    IFS= read -r "LOGGING_REVAMPED_S_${logging_revamped_load_name}" <<EOF
-${logging_revamped_load_value}
-EOF
+    revamped_tmux_decode "${logging_revamped_load_value}" || return
+    eval "LOGGING_REVAMPED_S_${logging_revamped_load_name}=\${REVAMPED_TMUX_VALUE}"
   done <<EOF
 ${logging_revamped_load_values}
 EOF
@@ -79,7 +74,8 @@ logging_revamped_version_ge() {
 
 logging_revamped_emit() {
   for logging_revamped_emit_arg in "$@"; do
-    LOGGING_REVAMPED_PLAN="${LOGGING_REVAMPED_PLAN}${logging_revamped_emit_arg:-${LOGGING_REVAMPED_EMPTY}}
+    revamped_tmux_word "${logging_revamped_emit_arg}"
+    LOGGING_REVAMPED_PLAN="${LOGGING_REVAMPED_PLAN}${REVAMPED_TMUX_VALUE:-${LOGGING_REVAMPED_EMPTY}}
 "
   done
   LOGGING_REVAMPED_PLAN="${LOGGING_REVAMPED_PLAN}
@@ -99,18 +95,18 @@ logging_revamped_doubled() {
 }
 
 logging_revamped_say() {
-  logging_revamped_say_text=$(logging_revamped_doubled "$1")
+  logging_revamped_say_text=$(logging_revamped_doubled "$1") || return
   logging_revamped_emit display-message "${logging_revamped_say_text}"
 }
 
 logging_revamped_carried() {
   logging_revamped_carried_out=""
   for logging_revamped_carried_name in ${LOGGING_REVAMPED_CARRIED}; do
-    logging_revamped_carried_upper=$(printf '%s\n' "${logging_revamped_carried_name}" | tr '[:lower:]' '[:upper:]')
-    env | grep "^LOGGING_REVAMPED_${logging_revamped_carried_upper}=" >/dev/null || continue
+    logging_revamped_carried_upper=$(printf '%s\n' "${logging_revamped_carried_name}" | tr '[:lower:]' '[:upper:]') || return
+    logging_revamped_carried_key="LOGGING_REVAMPED_${logging_revamped_carried_upper}" awk 'BEGIN { exit !(ENVIRON["logging_revamped_carried_key"] in ENVIRON) }' || continue
     logging_revamped_carried_value=$(logging_revamped_setting "${logging_revamped_carried_name}")
-    logging_revamped_carried_flag=$(printf '%s\n' "${logging_revamped_carried_name}" | tr '_' '-')
-    logging_revamped_carried_out="${logging_revamped_carried_out} --${logging_revamped_carried_flag} $(logging_revamped_literal "${logging_revamped_carried_value}")"
+    logging_revamped_carried_flag=$(printf '%s\n' "${logging_revamped_carried_name}" | tr '_' '-') || return
+    logging_revamped_carried_out="${logging_revamped_carried_out} --${logging_revamped_carried_flag} $(logging_revamped_literal "${logging_revamped_carried_value}")" || return
   done
   printf '%s' "${logging_revamped_carried_out}"
 }
@@ -188,7 +184,7 @@ EOF
 }
 
 logging_revamped_plan_menu() {
-  logging_revamped_plan_menu_tool=$(logging_revamped_tmux_string "${LOGGING_REVAMPED_TOOL}")
+  logging_revamped_plan_menu_tool=$(logging_revamped_tmux_string "${LOGGING_REVAMPED_TOOL}") || return
   set -- display-menu -T Logging
   while IFS='	' read -r logging_revamped_plan_menu_action logging_revamped_plan_menu_label; do
     set -- "$@" "${logging_revamped_plan_menu_label}" "" "run-shell \"${logging_revamped_plan_menu_tool} ${logging_revamped_plan_menu_action}\""
@@ -207,7 +203,10 @@ EOF
 }
 
 logging_revamped_status_format() {
-  printf '%s\n%s\n' "${LOGGING_REVAMPED_S_status_on}" "${LOGGING_REVAMPED_S_status_off}" | sed 's/,/#,/g' | awk 'NR == 1 { on = $0 } NR == 2 { printf "#{?pane_pipe,%s,%s}\n", on, $0 }'
+  revamped_tmux_swap , '#,' "${LOGGING_REVAMPED_S_status_on}"
+  logging_revamped_status_format_on="${REVAMPED_TMUX_VALUE}"
+  revamped_tmux_swap , '#,' "${LOGGING_REVAMPED_S_status_off}"
+  printf '#{?pane_pipe,%s,%s}\n' "${logging_revamped_status_format_on}" "${REVAMPED_TMUX_VALUE}"
 }
 
 logging_revamped_replaced() {
@@ -225,30 +224,30 @@ logging_revamped_replaced() {
 }
 
 logging_revamped_plan_status() {
-  logging_revamped_plan_status_format=$(logging_revamped_status_format)
+  logging_revamped_plan_status_format=$(logging_revamped_status_format) || return
   for logging_revamped_plan_status_option in status-left status-right; do
     logging_revamped_plan_status_now=$(tmux show-option -gqv "${logging_revamped_plan_status_option}" 2>/dev/null) || logging_revamped_plan_status_now=""
     case "${logging_revamped_plan_status_now}" in
     *"${LOGGING_REVAMPED_PLACEHOLDER}"*) ;;
     *) continue ;;
     esac
-    logging_revamped_plan_status_new=$(logging_revamped_replaced "${logging_revamped_plan_status_now}" "${logging_revamped_plan_status_format}")
+    logging_revamped_plan_status_new=$(logging_revamped_replaced "${logging_revamped_plan_status_now}" "${logging_revamped_plan_status_format}") || return
     logging_revamped_emit set-option -gq "${logging_revamped_plan_status_option}" "${logging_revamped_plan_status_new}"
   done
 }
 
 logging_revamped_plan() {
-  logging_revamped_load
+  logging_revamped_load || return
   logging_revamped_plan_raw=$(tmux -V 2>/dev/null) || logging_revamped_plan_raw=""
-  LOGGING_REVAMPED_TMUX=$(logging_revamped_parse_version "${logging_revamped_plan_raw}")
+  LOGGING_REVAMPED_TMUX=$(logging_revamped_parse_version "${logging_revamped_plan_raw}") || return
   LOGGING_REVAMPED_NOTES=0
   ! logging_revamped_version_ge "${LOGGING_REVAMPED_TMUX}" "${LOGGING_REVAMPED_NOTES_SINCE}" || LOGGING_REVAMPED_NOTES=1
-  logging_revamped_plan_path=$(logging_revamped_literal "${REVAMPED_LIB%/lib}/bin/logging-revamped")
-  LOGGING_REVAMPED_TOOL="${logging_revamped_plan_path}$(logging_revamped_carried)"
-  LOGGING_REVAMPED_KEYS=$(logging_revamped_held)
+  logging_revamped_plan_path=$(logging_revamped_literal "${REVAMPED_LIB%/lib}/bin/logging-revamped") || return
+  LOGGING_REVAMPED_TOOL="${logging_revamped_plan_path}$(logging_revamped_carried)" || return
+  LOGGING_REVAMPED_KEYS=$(logging_revamped_held) || return
   LOGGING_REVAMPED_PLAN="" LOGGING_REVAMPED_SKIPPED="" LOGGING_REVAMPED_BOUND=""
   logging_revamped_plan_keys
-  logging_revamped_plan_menu
+  logging_revamped_plan_menu || return
   logging_revamped_plan_status
 }
 
@@ -263,7 +262,8 @@ logging_revamped_send() {
     [ -z "${logging_revamped_send_sep}" ] || set -- "$@" "${logging_revamped_send_sep}"
     logging_revamped_send_sep=""
     [ "${logging_revamped_send_line}" != "${LOGGING_REVAMPED_EMPTY}" ] || logging_revamped_send_line=""
-    set -- "$@" "${logging_revamped_send_line}"
+    revamped_tmux_unword "${logging_revamped_send_line}" || return
+    set -- "$@" "${REVAMPED_TMUX_VALUE}"
   done <<PLAN
 ${LOGGING_REVAMPED_PLAN}
 PLAN
@@ -277,7 +277,8 @@ logging_revamped_send_each() {
   while IFS= read -r logging_revamped_send_each_line; do
     if [ -n "${logging_revamped_send_each_line}" ]; then
       [ "${logging_revamped_send_each_line}" != "${LOGGING_REVAMPED_EMPTY}" ] || logging_revamped_send_each_line=""
-      set -- "$@" "${logging_revamped_send_each_line}"
+      revamped_tmux_unword "${logging_revamped_send_each_line}" || return
+      set -- "$@" "${REVAMPED_TMUX_VALUE}"
       continue
     fi
     [ "$#" -gt 0 ] || continue
@@ -295,27 +296,27 @@ logging_revamped_deliver() {
 }
 
 logging_revamped_apply() {
-  logging_revamped_plan
+  logging_revamped_plan || return
   logging_revamped_deliver
 }
 
 logging_revamped_lines() {
-  printf '%s' "${LOGGING_REVAMPED_PLAN}" | awk -v empty="${LOGGING_REVAMPED_EMPTY}" '$0 == empty { $0 = "\"\"" } $0 == "" && line != "" { print line; line = ""; next } $0 == "" { next } { line = (line == "" ? $0 : line " " $0) } END { if (line != "") { print line } }'
+  printf '%s' "${LOGGING_REVAMPED_PLAN}" | awk -v lines="${REVAMPED_TMUX_LINES}" -v empty="${LOGGING_REVAMPED_EMPTY}" 'index($0, lines) == 1 { $0 = substr($0, length(lines) + 1) } $0 == empty { $0 = "\"\"" } $0 == "" && line != "" { print line; line = ""; next } $0 == "" { next } { line = (line == "" ? $0 : line " " $0) } END { if (line != "") { print line } }'
 }
 
 logging_revamped_json() {
-  printf '%s' "${LOGGING_REVAMPED_PLAN}" | awk -v empty="${LOGGING_REVAMPED_EMPTY}" '
-    function quote(s,    out, i, c) {
+  printf '%s' "${LOGGING_REVAMPED_PLAN}" | awk -v lines="${REVAMPED_TMUX_LINES}" -v empty="${LOGGING_REVAMPED_EMPTY}" '
+    function quote(s, kept,    out, i, c) {
       out = ""
       for (i = 1; i <= length(s); i++) {
         c = substr(s, i, 1)
-        if (c == "\\") { out = out "\\\\" } else if (c == "\"") { out = out "\\\"" } else { out = out c }
+        if (c == "\\" && !kept) { out = out "\\\\" } else if (c == "\"") { out = out "\\\"" } else { out = out c }
       }
       return "\"" out "\""
     }
     /^$/ { if (args != "") { rows = rows (rows == "" ? "" : ",") "[" args "]" } args = ""; next }
     $0 == empty { $0 = "" }
-    { args = args (args == "" ? "" : ",") quote($0) }
+    { args = args (args == "" ? "" : ",") (index($0, lines) == 1 ? quote(substr($0, length(lines) + 1), 1) : quote($0, 0)) }
     END {
       if (args != "") { rows = rows (rows == "" ? "" : ",") "[" args "]" }
       print "{\"bindings\":[" rows "]}"
@@ -328,7 +329,7 @@ logging_revamped_bindings() {
 }
 
 logging_revamped_setting_name() {
-  logging_revamped_setting_name_raw=$(printf '%s\n' "${1#--}" | tr '-' '_')
+  logging_revamped_setting_name_raw=$(printf '%s\n' "${1#--}" | tr '-' '_') || return
   case " ${LOGGING_REVAMPED_NAMES} " in
   *" ${logging_revamped_setting_name_raw} "*) printf '%s\n' "${logging_revamped_setting_name_raw}" ;;
   *) printf '\n' ;;
@@ -391,30 +392,31 @@ logging_revamped_pipe_command() {
 
 logging_revamped_start_file() {
   if [ "${LOGGING_REVAMPED_S_rolling}" = 1 ]; then
-    logging_revamped_start_file_name=$(logging_revamped_rolling_name)
+    logging_revamped_start_file_name=$(logging_revamped_rolling_name) || return
   else
-    logging_revamped_start_file_stamp=$(logging_revamped_stamp)
-    logging_revamped_start_file_name=$(logging_revamped_name "${logging_revamped_start_file_stamp}" "" log)
+    logging_revamped_start_file_stamp=$(logging_revamped_stamp) || return
+    logging_revamped_start_file_name=$(logging_revamped_name "${logging_revamped_start_file_stamp}" "" log) || return
   fi
   printf '%s/%s\n' "${LOGGING_REVAMPED_DIR}" "${logging_revamped_start_file_name}"
 }
 
 logging_revamped_toggle() {
-  logging_revamped_load
+  logging_revamped_load || return
   LOGGING_REVAMPED_PLAN=""
   if [ "${LOGGING_REVAMPED_S_piped}" = 1 ]; then
     logging_revamped_emit pipe-pane -t "${LOGGING_REVAMPED_S_pane}"
     logging_revamped_emit set-option -pqu -t "${LOGGING_REVAMPED_S_pane}" "${LOGGING_REVAMPED_FILE}"
-    logging_revamped_say "tmux logging stopped"
-    logging_revamped_deliver
+    logging_revamped_say "tmux logging stopped" || return
+    logging_revamped_deliver || return
     return 0
   fi
   logging_revamped_ready
-  logging_revamped_toggle_file=$(logging_revamped_start_file)
-  logging_revamped_toggle_command=$(logging_revamped_pipe_command "${logging_revamped_toggle_file}")
+  logging_revamped_toggle_file=$(logging_revamped_start_file) || return
+  logging_revamped_toggle_command=$(logging_revamped_pipe_command "${logging_revamped_toggle_file}") || return
   logging_revamped_emit pipe-pane -t "${LOGGING_REVAMPED_S_pane}" "${logging_revamped_toggle_command}"
-  logging_revamped_emit set-option -pq -t "${LOGGING_REVAMPED_S_pane}" "${LOGGING_REVAMPED_FILE}" "${logging_revamped_toggle_file}"
-  logging_revamped_say "tmux logging to ${logging_revamped_toggle_file}"
+  revamped_tmux_word "${logging_revamped_toggle_file}"
+  logging_revamped_emit set-option -pq -t "${LOGGING_REVAMPED_S_pane}" "${LOGGING_REVAMPED_FILE}" "${REVAMPED_TMUX_VALUE}"
+  logging_revamped_say "tmux logging to ${logging_revamped_toggle_file}" || return
   logging_revamped_deliver
 }
 
@@ -427,20 +429,20 @@ logging_revamped_filter() {
 }
 
 logging_revamped_capture() {
-  logging_revamped_load
+  logging_revamped_load || return
   logging_revamped_ready
-  logging_revamped_capture_stamp=$(logging_revamped_stamp)
-  logging_revamped_capture_name=$(logging_revamped_name "${logging_revamped_capture_stamp}" "$3" "$1")
+  logging_revamped_capture_stamp=$(logging_revamped_stamp) || return
+  logging_revamped_capture_name=$(logging_revamped_name "${logging_revamped_capture_stamp}" "$3" "$1") || return
   logging_revamped_capture_file=$(logging_revamped_free "${LOGGING_REVAMPED_DIR}/${logging_revamped_capture_name}")
   set -- "$1" "$2" -p -t "${LOGGING_REVAMPED_S_pane}"
   [ "${LOGGING_REVAMPED_S_color}" != 1 ] || set -- "$@" -e
   [ "$1" != history ] || set -- "$@" -S -
   logging_revamped_capture_what="$2"
   shift 2
-  tmux capture-pane "$@" 2>/dev/null | logging_revamped_filter >"${logging_revamped_capture_file}.tmp"
-  mv -f "${logging_revamped_capture_file}.tmp" "${logging_revamped_capture_file}"
+  tmux capture-pane "$@" 2>/dev/null | logging_revamped_filter >"${logging_revamped_capture_file}.tmp" || return 1
+  mv -f "${logging_revamped_capture_file}.tmp" "${logging_revamped_capture_file}" || return 1
   LOGGING_REVAMPED_PLAN=""
-  logging_revamped_say "saved ${logging_revamped_capture_what} to ${logging_revamped_capture_file}"
+  logging_revamped_say "saved ${logging_revamped_capture_what} to ${logging_revamped_capture_file}" || return
   logging_revamped_deliver
 }
 
@@ -453,14 +455,14 @@ logging_revamped_screenshot() {
 }
 
 logging_revamped_ask() {
-  logging_revamped_plan_tool
-  logging_revamped_ask_tool=$(logging_revamped_tmux_string "${LOGGING_REVAMPED_TOOL}")
+  logging_revamped_plan_tool || return
+  logging_revamped_ask_tool=$(logging_revamped_tmux_string "${LOGGING_REVAMPED_TOOL}") || return
   tmux command-prompt -p "$1" "set-option -gq ${LOGGING_REVAMPED_PROMPT} \"%%%\" ; run-shell \"${logging_revamped_ask_tool} $2\""
 }
 
 logging_revamped_plan_tool() {
-  logging_revamped_load
-  logging_revamped_plan_tool_path=$(logging_revamped_literal "${REVAMPED_LIB%/lib}/bin/logging-revamped")
+  logging_revamped_load || return
+  logging_revamped_plan_tool_path=$(logging_revamped_literal "${REVAMPED_LIB%/lib}/bin/logging-revamped") || return
   LOGGING_REVAMPED_TOOL="${logging_revamped_plan_tool_path}$(logging_revamped_carried)"
 }
 
@@ -480,42 +482,44 @@ logging_revamped_label_reply() {
 }
 
 logging_revamped_window() {
-  logging_revamped_load
+  logging_revamped_load || return
   logging_revamped_ready
-  logging_revamped_window_stamp=$(logging_revamped_stamp)
-  logging_revamped_window_rows=$(tmux list-panes -t "${LOGGING_REVAMPED_S_window_id}" -F "#{pane_id}	#{session_name}	#{window_index}	#{pane_index}	${logging_revamped_window_stamp}		log" 2>/dev/null | logging_revamped_names)
+  logging_revamped_window_stamp=$(logging_revamped_stamp) || return
+  logging_revamped_window_rows=$(tmux list-panes -t "${LOGGING_REVAMPED_S_window_id}" -F "#{pane_id}	#{session_name}	#{window_index}	#{pane_index}	${logging_revamped_window_stamp}		log" 2>/dev/null | logging_revamped_names) || return
   LOGGING_REVAMPED_PLAN=""
   logging_revamped_window_count=0
   while IFS='	' read -r logging_revamped_window_pane logging_revamped_window_name; do
     [ -n "${logging_revamped_window_pane}" ] || continue
-    logging_revamped_window_command=$(logging_revamped_pipe_command "${LOGGING_REVAMPED_DIR}/${logging_revamped_window_name}")
+    logging_revamped_window_command=$(logging_revamped_pipe_command "${LOGGING_REVAMPED_DIR}/${logging_revamped_window_name}") || return
     logging_revamped_emit pipe-pane -t "${logging_revamped_window_pane}" "${logging_revamped_window_command}"
-    logging_revamped_emit set-option -pq -t "${logging_revamped_window_pane}" "${LOGGING_REVAMPED_FILE}" "${LOGGING_REVAMPED_DIR}/${logging_revamped_window_name}"
+    revamped_tmux_word "${LOGGING_REVAMPED_DIR}/${logging_revamped_window_name}"
+    logging_revamped_emit set-option -pq -t "${logging_revamped_window_pane}" "${LOGGING_REVAMPED_FILE}" "${REVAMPED_TMUX_VALUE}"
     logging_revamped_window_count=$((logging_revamped_window_count + 1))
   done <<EOF
 ${logging_revamped_window_rows}
 EOF
-  logging_revamped_say "logging ${logging_revamped_window_count} panes in this window"
+  logging_revamped_say "logging ${logging_revamped_window_count} panes in this window" || return
   logging_revamped_deliver
 }
 
 logging_revamped_clear() {
-  logging_revamped_load
+  logging_revamped_load || return
   LOGGING_REVAMPED_PLAN=""
   logging_revamped_emit clear-history -t "${LOGGING_REVAMPED_S_pane}"
-  logging_revamped_say "cleared pane history"
+  logging_revamped_say "cleared pane history" || return
   logging_revamped_deliver
 }
 
 logging_revamped_tail() {
-  logging_revamped_load
+  logging_revamped_load || return
   LOGGING_REVAMPED_PLAN=""
   if [ -z "${LOGGING_REVAMPED_S_file}" ]; then
-    logging_revamped_say "this pane is not being logged"
-    logging_revamped_deliver
+    logging_revamped_say "this pane is not being logged" || return
+    logging_revamped_deliver || return
     return 0
   fi
-  logging_revamped_tail_file=$(logging_revamped_literal "${LOGGING_REVAMPED_S_file}")
+  revamped_tmux_unword "${LOGGING_REVAMPED_S_file}" || return
+  logging_revamped_tail_file=$(logging_revamped_literal "${REVAMPED_TMUX_VALUE}") || return
   tmux display-popup -E "exec sh -c 'trap \"exit 0\" INT; tail -f -- \"\$1\"' sh ${logging_revamped_tail_file}"
 }
 
@@ -533,31 +537,46 @@ logging_revamped_plain_files() {
   logging_revamped_files | grep -v '\.gz$' || :
 }
 
+logging_revamped_with_files() {
+  logging_revamped_with_files_list="$1"
+  shift
+  logging_revamped_with_files_ifs="${IFS}"
+  IFS='
+'
+  set -f
+  for logging_revamped_with_files_name in ${logging_revamped_with_files_list}; do
+    set -- "$@" "${logging_revamped_with_files_name}"
+  done
+  set +f
+  IFS="${logging_revamped_with_files_ifs}"
+  "$@"
+}
+
 logging_revamped_matches() {
   logging_revamped_matches_files=$(logging_revamped_plain_files)
   [ -n "${logging_revamped_matches_files}" ] || return 0
   (
     cd "${LOGGING_REVAMPED_DIR}" || exit 0
-    # shellcheck disable=SC2086
-    grep -n -- "$1" ${logging_revamped_matches_files} /dev/null 2>/dev/null || :
+    logging_revamped_with_files "${logging_revamped_matches_files}" grep -n -- "$1" /dev/null 2>/dev/null || :
   )
 }
 
 logging_revamped_search() {
   if [ -z "${1:-}" ]; then
-    logging_revamped_ask "search logs:" search-reply
+    logging_revamped_ask "search logs:" search-reply || return
     return 0
   fi
-  logging_revamped_plan_tool
+  logging_revamped_plan_tool || return
   LOGGING_REVAMPED_DIR=$(logging_revamped_dir)
   logging_revamped_search_found=$(logging_revamped_matches "$1")
   LOGGING_REVAMPED_PLAN=""
   if [ -z "${logging_revamped_search_found}" ]; then
-    logging_revamped_say "no matches for $1"
-    logging_revamped_deliver
+    logging_revamped_say "no matches for $1" || return
+    logging_revamped_deliver || return
     return 0
   fi
-  tmux set-option -gq "${LOGGING_REVAMPED_PATTERN}" "$1"
+  revamped_tmux_word "$1"
+  tmux set-option -gq "${LOGGING_REVAMPED_PATTERN}" "${REVAMPED_TMUX_VALUE}" || return 1
   tmux display-popup -E -w 90% -h 80% "${LOGGING_REVAMPED_TOOL} pick"
 }
 
@@ -568,9 +587,11 @@ logging_revamped_search_reply() {
 }
 
 logging_revamped_pick() {
-  logging_revamped_load
+  logging_revamped_load || return
   LOGGING_REVAMPED_DIR=$(logging_revamped_dir)
   logging_revamped_pick_pattern=$(tmux show-option -gqv "${LOGGING_REVAMPED_PATTERN}" 2>/dev/null) || logging_revamped_pick_pattern=""
+  revamped_tmux_unword "${logging_revamped_pick_pattern}" || return
+  logging_revamped_pick_pattern="${REVAMPED_TMUX_VALUE}"
   [ -n "${logging_revamped_pick_pattern}" ] || return 0
   logging_revamped_pick_found=$(logging_revamped_matches "${logging_revamped_pick_pattern}")
   [ -n "${logging_revamped_pick_found}" ] || return 0
@@ -579,8 +600,10 @@ logging_revamped_pick() {
   logging_revamped_pick_file="${logging_revamped_pick_choice%%:*}"
   logging_revamped_pick_line="${logging_revamped_pick_choice#*:}"
   set -f
-  # shellcheck disable=SC2086
-  set -- ${LOGGING_REVAMPED_S_pager}
+  set --
+  for logging_revamped_pick_word in ${LOGGING_REVAMPED_S_pager}; do
+    set -- "$@" "${logging_revamped_pick_word}"
+  done
   set +f
   "$@" "+${logging_revamped_pick_line%%:*}" -- "${LOGGING_REVAMPED_DIR}/${logging_revamped_pick_file}"
 }
@@ -590,23 +613,22 @@ logging_revamped_times() {
   [ -n "${logging_revamped_times_files}" ] || return 0
   (
     cd "${LOGGING_REVAMPED_DIR}" || exit 0
-    # shellcheck disable=SC2086
-    stat -c '%Y %n' -- ${logging_revamped_times_files} 2>/dev/null || stat -f '%m %N' -- ${logging_revamped_times_files} 2>/dev/null || :
+    logging_revamped_with_files "${logging_revamped_times_files}" stat -c '%Y %n' -- 2>/dev/null || logging_revamped_with_files "${logging_revamped_times_files}" stat -f '%m %N' -- 2>/dev/null || :
   ) | sort -k 1,1n -k 2
 }
 
 logging_revamped_copy() {
-  logging_revamped_load
+  logging_revamped_load || return
   LOGGING_REVAMPED_DIR=$(logging_revamped_dir)
-  logging_revamped_copy_last=$(logging_revamped_times | awk '$2 !~ /\.gz$/ { last = $2 } END { print last }')
+  logging_revamped_copy_last=$(logging_revamped_times | awk '$2 !~ /\.gz$/ { last = $2 } END { print last }') || return
   LOGGING_REVAMPED_PLAN=""
   if [ -z "${logging_revamped_copy_last}" ]; then
-    logging_revamped_say "no logs to copy"
-    logging_revamped_deliver
+    logging_revamped_say "no logs to copy" || return
+    logging_revamped_deliver || return
     return 0
   fi
   tmux load-buffer -w - <"${LOGGING_REVAMPED_DIR}/${logging_revamped_copy_last}" 2>/dev/null || tmux load-buffer - <"${LOGGING_REVAMPED_DIR}/${logging_revamped_copy_last}" 2>/dev/null || :
-  logging_revamped_say "copied ${logging_revamped_copy_last} to clipboard"
+  logging_revamped_say "copied ${logging_revamped_copy_last} to clipboard" || return
   logging_revamped_deliver
 }
 
@@ -630,21 +652,20 @@ logging_revamped_say_count() {
 }
 
 logging_revamped_compress() {
-  logging_revamped_load
+  logging_revamped_load || return
   LOGGING_REVAMPED_DIR=$(logging_revamped_dir)
-  logging_revamped_compress_active=$(logging_revamped_active)
-  logging_revamped_compress_files=$(logging_revamped_plain_files | logging_revamped_idle "${logging_revamped_compress_active}")
+  logging_revamped_compress_active=$(logging_revamped_active) || return
+  logging_revamped_compress_files=$(logging_revamped_plain_files | logging_revamped_idle "${logging_revamped_compress_active}") || return
   logging_revamped_compress_count=0
   if [ -n "${logging_revamped_compress_files}" ]; then
-    logging_revamped_compress_count=$(printf '%s\n' "${logging_revamped_compress_files}" | grep -c '')
+    logging_revamped_compress_count=$(printf '%s\n' "${logging_revamped_compress_files}" | grep -c '') || return
     (
       cd "${LOGGING_REVAMPED_DIR}" || exit 0
-      # shellcheck disable=SC2086
-      gzip -- ${logging_revamped_compress_files} 2>/dev/null || :
+      logging_revamped_with_files "${logging_revamped_compress_files}" gzip -- 2>/dev/null || :
     )
   fi
   LOGGING_REVAMPED_PLAN=""
-  logging_revamped_say_count compressed "${logging_revamped_compress_count}"
+  logging_revamped_say_count compressed "${logging_revamped_compress_count}" || return
   logging_revamped_deliver
 }
 
@@ -666,27 +687,26 @@ logging_revamped_victims() {
 }
 
 logging_revamped_prune() {
-  logging_revamped_load
+  logging_revamped_load || return
   LOGGING_REVAMPED_DIR=$(logging_revamped_dir)
-  logging_revamped_prune_now=$(date +%s)
-  logging_revamped_prune_active=$(logging_revamped_active)
-  logging_revamped_prune_files=$(logging_revamped_times | logging_revamped_idle "${logging_revamped_prune_active}" | logging_revamped_victims "${logging_revamped_prune_now}" "${LOGGING_REVAMPED_S_retain_days}" "${LOGGING_REVAMPED_S_retain_max}")
+  logging_revamped_prune_now=$(date +%s) || return
+  logging_revamped_prune_active=$(logging_revamped_active) || return
+  logging_revamped_prune_files=$(logging_revamped_times | logging_revamped_idle "${logging_revamped_prune_active}" | logging_revamped_victims "${logging_revamped_prune_now}" "${LOGGING_REVAMPED_S_retain_days}" "${LOGGING_REVAMPED_S_retain_max}") || return
   logging_revamped_prune_count=0
   if [ -n "${logging_revamped_prune_files}" ]; then
-    logging_revamped_prune_count=$(printf '%s\n' "${logging_revamped_prune_files}" | grep -c '')
+    logging_revamped_prune_count=$(printf '%s\n' "${logging_revamped_prune_files}" | grep -c '') || return
     (
       cd "${LOGGING_REVAMPED_DIR}" || exit 0
-      # shellcheck disable=SC2086
-      rm -f -- ${logging_revamped_prune_files}
+      logging_revamped_with_files "${logging_revamped_prune_files}" rm -f --
     )
   fi
   LOGGING_REVAMPED_PLAN=""
-  logging_revamped_say_count pruned "${logging_revamped_prune_count}"
+  logging_revamped_say_count pruned "${logging_revamped_prune_count}" || return
   logging_revamped_deliver
 }
 
 logging_revamped_status() {
-  logging_revamped_load
+  logging_revamped_load || return
   if [ "${LOGGING_REVAMPED_S_piped}" = 1 ]; then
     printf '%s\n' "${LOGGING_REVAMPED_S_status_on}"
     return 0

@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154
 
 # shellcheck source=test/logging_helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/logging_helpers.bash"
@@ -357,15 +356,15 @@ sends() {
   printf '1\t%s/tmux-live.log\n' "${LOGS}" >"${FAKE}/panes"
   option retain_days 30
   option retain_max 2
-  export FAKE_NOW=1767571200
+  local fake_now=1767571200
 
   # Act
-  tool prune
+  FAKE_NOW="${fake_now}" tool prune
 
   # Assert
-  run logs
+  FAKE_NOW="${fake_now}" run logs
   [[ "${output}" == "tmux-c.log tmux-d.log tmux-live.log" ]]
-  run said
+  FAKE_NOW="${fake_now}" run said
   [[ "${output}" == "pruned 2 logs" ]]
 }
 
@@ -374,15 +373,15 @@ sends() {
   log_file tmux-b.log x 202601010000
   log_file tmux-c.log x 202601020000
   option retain_max 1
-  export FAKE_NOW=1767571200
+  local fake_now=1767571200
 
   # Act
-  tool prune
+  FAKE_NOW="${fake_now}" tool prune
 
   # Assert
-  run logs
+  FAKE_NOW="${fake_now}" run logs
   [[ "${output}" == "tmux-c.log" ]]
-  run said
+  FAKE_NOW="${fake_now}" run said
   [[ "${output}" == "pruned 1 log" ]]
 }
 
@@ -570,4 +569,28 @@ sends() {
 
   # Assert
   [[ "${output}" == "logging-revamped ${version}"$'\n'"tmux: 3.6" ]]
+}
+
+@test "tail - a log whose path holds a newline is stored on one line and followed at its real path" {
+  # Arrange
+  var @logging_revamped_file 'revamped-lines:/tmp/a\nb.log'
+
+  # Act
+  tool tail
+
+  # Assert
+  run sends
+  [[ "${output}" == *$"'/tmp/a"$'\n'"b.log'"* ]]
+}
+
+@test "search - a pattern of several lines is stored on one line" {
+  # Arrange
+  log_file tmux-a.log 'needle here'
+
+  # Act
+  tool search $'needle\nhere'
+
+  # Assert
+  run sends
+  [[ "${lines[0]}" == 'set-option -gq @logging_revamped_search_pattern revamped-lines:needle\nhere' ]]
 }

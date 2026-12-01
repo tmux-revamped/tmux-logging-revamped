@@ -1,5 +1,4 @@
 #!/bin/sh
-# shellcheck disable=SC2034,SC2088
 
 [ -n "${LOGGING_REVAMPED_STATE_LOADED:-}" ] && return 0
 LOGGING_REVAMPED_STATE_LOADED=1
@@ -55,7 +54,7 @@ LOGGING_REVAMPED_S_search_key=''
 LOGGING_REVAMPED_S_menu_key='M-l'
 LOGGING_REVAMPED_S_status_on='*'
 LOGGING_REVAMPED_S_status_off=''
-LOGGING_REVAMPED_S_path='~/.tmux/logs'
+LOGGING_REVAMPED_S_path=\~/.tmux/logs
 LOGGING_REVAMPED_S_rolling='0'
 LOGGING_REVAMPED_S_color='0'
 LOGGING_REVAMPED_S_output_only='0'
