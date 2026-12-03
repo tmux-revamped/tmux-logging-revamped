@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/tmux-revamped/tmux-logging-revamped/compare/v3.0.0...v3.0.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* meet the family's lint and test rules ([9beb0d5](https://github.com/tmux-revamped/tmux-logging-revamped/commit/9beb0d5eb7ef9786db8c9f0fe4d6fe0f7b178892))
+
 # [3.0.0](https://github.com/tmux-revamped/tmux-logging-revamped/compare/v2.0.2...v3.0.0) (2026-11-19)
 
 
