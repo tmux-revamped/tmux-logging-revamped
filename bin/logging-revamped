@@ -8,7 +8,8 @@ case "${logging_revamped_self}" in
 *) logging_revamped_self="$(command -v -- "${logging_revamped_self}")" || exit ;;
 esac
 logging_revamped_lib="$(cd "${logging_revamped_self%/*}/../lib" && pwd)" || exit 1
-for logging_revamped_inherited in $(env | sed -n -e 's/^\(REVAMPED_[A-Za-z0-9_]*\)=.*/\1/p' -e 's/^\(LOGGING_REVAMPED_[A-Za-z0-9_]*_LOADED\)=.*/\1/p'); do
+logging_revamped_env=$(env) || exit 1
+for logging_revamped_inherited in $(printf '%s\n' "${logging_revamped_env}" | sed -n -e 's/^\(REVAMPED_[A-Za-z0-9_]*\)=.*/\1/p' -e 's/^\(LOGGING_REVAMPED_[A-Za-z0-9_]*_LOADED\)=.*/\1/p'); do
   case "${logging_revamped_inherited}" in
   REVAMPED_TEST_*) continue ;;
   *) unset "${logging_revamped_inherited}" ;;

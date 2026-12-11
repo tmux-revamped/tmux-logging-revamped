@@ -140,7 +140,8 @@ logging_revamped_key_of() {
 }
 
 logging_revamped_held() {
-  tmux list-keys -T prefix 2>/dev/null | awk '
+  logging_revamped_held_keys=$(tmux list-keys -T prefix 2>/dev/null) || logging_revamped_held_keys=""
+  printf '%s' "${logging_revamped_held_keys}" | awk '
     {
       at = 2
       if ($at == "-r") { at++ }
@@ -367,7 +368,8 @@ logging_revamped_names() {
 }
 
 logging_revamped_name() {
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${LOGGING_REVAMPED_S_pane}" "${LOGGING_REVAMPED_S_session}" "${LOGGING_REVAMPED_S_window}" "${LOGGING_REVAMPED_S_index}" "$1" "$2" "$3" | logging_revamped_names | cut -f 2
+  logging_revamped_name_row=$(printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${LOGGING_REVAMPED_S_pane}" "${LOGGING_REVAMPED_S_session}" "${LOGGING_REVAMPED_S_window}" "${LOGGING_REVAMPED_S_index}" "$1" "$2" "$3" | logging_revamped_names) || logging_revamped_name_row=""
+  printf '%s\n' "${logging_revamped_name_row}" | cut -f 2
 }
 
 logging_revamped_rolling_name() {
@@ -420,9 +422,20 @@ logging_revamped_toggle() {
   logging_revamped_deliver
 }
 
+logging_revamped_filter_grep() {
+  grep -vE -- "${LOGGING_REVAMPED_S_prompt_pattern:-${LOGGING_REVAMPED_DEFAULT_PROMPT}}"
+  printf x
+}
+
+logging_revamped_capture_raw() {
+  tmux capture-pane "$@" 2>/dev/null
+  printf x
+}
+
 logging_revamped_filter() {
   if [ "${LOGGING_REVAMPED_S_output_only}" = 1 ]; then
-    grep -vE -- "${LOGGING_REVAMPED_S_prompt_pattern:-${LOGGING_REVAMPED_DEFAULT_PROMPT}}" | sed 's/[[:space:]]*$//'
+    logging_revamped_filter_kept=$(logging_revamped_filter_grep)
+    printf '%s' "${logging_revamped_filter_kept%x}" | sed 's/[[:space:]]*$//'
     return 0
   fi
   sed 's/[[:space:]]*$//'
@@ -439,7 +452,8 @@ logging_revamped_capture() {
   [ "$1" != history ] || set -- "$@" -S -
   logging_revamped_capture_what="$2"
   shift 2
-  tmux capture-pane "$@" 2>/dev/null | logging_revamped_filter >"${logging_revamped_capture_file}.tmp" || return 1
+  logging_revamped_capture_text=$(logging_revamped_capture_raw "$@")
+  printf '%s' "${logging_revamped_capture_text%x}" | logging_revamped_filter >"${logging_revamped_capture_file}.tmp" || return 1
   mv -f "${logging_revamped_capture_file}.tmp" "${logging_revamped_capture_file}" || return 1
   LOGGING_REVAMPED_PLAN=""
   logging_revamped_say "saved ${logging_revamped_capture_what} to ${logging_revamped_capture_file}" || return
@@ -485,7 +499,8 @@ logging_revamped_window() {
   logging_revamped_load || return
   logging_revamped_ready
   logging_revamped_window_stamp=$(logging_revamped_stamp) || return
-  logging_revamped_window_rows=$(tmux list-panes -t "${LOGGING_REVAMPED_S_window_id}" -F "#{pane_id}	#{session_name}	#{window_index}	#{pane_index}	${logging_revamped_window_stamp}		log" 2>/dev/null | logging_revamped_names) || return
+  logging_revamped_window_panes=$(tmux list-panes -t "${LOGGING_REVAMPED_S_window_id}" -F "#{pane_id}	#{session_name}	#{window_index}	#{pane_index}	${logging_revamped_window_stamp}		log" 2>/dev/null) || logging_revamped_window_panes=""
+  logging_revamped_window_rows=$(printf '%s' "${logging_revamped_window_panes}" | logging_revamped_names) || return
   LOGGING_REVAMPED_PLAN=""
   logging_revamped_window_count=0
   while IFS='	' read -r logging_revamped_window_pane logging_revamped_window_name; do
@@ -608,19 +623,23 @@ logging_revamped_pick() {
   "$@" "+${logging_revamped_pick_line%%:*}" -- "${LOGGING_REVAMPED_DIR}/${logging_revamped_pick_file}"
 }
 
+logging_revamped_times_stat() (
+  cd "${LOGGING_REVAMPED_DIR}" || exit 0
+  logging_revamped_with_files "$1" stat -c '%Y %n' -- 2>/dev/null || logging_revamped_with_files "$1" stat -f '%m %N' -- 2>/dev/null || :
+)
+
 logging_revamped_times() {
   logging_revamped_times_files=$(logging_revamped_files)
   [ -n "${logging_revamped_times_files}" ] || return 0
-  (
-    cd "${LOGGING_REVAMPED_DIR}" || exit 0
-    logging_revamped_with_files "${logging_revamped_times_files}" stat -c '%Y %n' -- 2>/dev/null || logging_revamped_with_files "${logging_revamped_times_files}" stat -f '%m %N' -- 2>/dev/null || :
-  ) | sort -k 1,1n -k 2
+  logging_revamped_times_stats=$(logging_revamped_times_stat "${logging_revamped_times_files}")
+  printf '%s' "${logging_revamped_times_stats}" | sort -k 1,1n -k 2
 }
 
 logging_revamped_copy() {
   logging_revamped_load || return
   LOGGING_REVAMPED_DIR=$(logging_revamped_dir)
-  logging_revamped_copy_last=$(logging_revamped_times | awk '$2 !~ /\.gz$/ { last = $2 } END { print last }') || return
+  logging_revamped_copy_times=$(logging_revamped_times) || logging_revamped_copy_times=""
+  logging_revamped_copy_last=$(printf '%s' "${logging_revamped_copy_times}" | awk '$2 !~ /\.gz$/ { last = $2 } END { print last }') || return
   LOGGING_REVAMPED_PLAN=""
   if [ -z "${logging_revamped_copy_last}" ]; then
     logging_revamped_say "no logs to copy" || return
@@ -633,7 +652,8 @@ logging_revamped_copy() {
 }
 
 logging_revamped_active() {
-  tmux list-panes -a -F "#{pane_pipe}	#{${LOGGING_REVAMPED_FILE}}" 2>/dev/null | awk -F '\t' '$1 == 1 && $2 != "" { name = $2; sub(/.*\//, "", name); print name }'
+  logging_revamped_active_panes=$(tmux list-panes -a -F "#{pane_pipe}	#{${LOGGING_REVAMPED_FILE}}" 2>/dev/null) || logging_revamped_active_panes=""
+  printf '%s' "${logging_revamped_active_panes}" | awk -F '\t' '$1 == 1 && $2 != "" { name = $2; sub(/.*\//, "", name); print name }'
 }
 
 logging_revamped_idle() {
@@ -655,7 +675,8 @@ logging_revamped_compress() {
   logging_revamped_load || return
   LOGGING_REVAMPED_DIR=$(logging_revamped_dir)
   logging_revamped_compress_active=$(logging_revamped_active) || return
-  logging_revamped_compress_files=$(logging_revamped_plain_files | logging_revamped_idle "${logging_revamped_compress_active}") || return
+  logging_revamped_compress_plain=$(logging_revamped_plain_files) || logging_revamped_compress_plain=""
+  logging_revamped_compress_files=$(printf '%s' "${logging_revamped_compress_plain}" | logging_revamped_idle "${logging_revamped_compress_active}") || return
   logging_revamped_compress_count=0
   if [ -n "${logging_revamped_compress_files}" ]; then
     logging_revamped_compress_count=$(printf '%s\n' "${logging_revamped_compress_files}" | grep -c '') || return
@@ -691,7 +712,9 @@ logging_revamped_prune() {
   LOGGING_REVAMPED_DIR=$(logging_revamped_dir)
   logging_revamped_prune_now=$(date +%s) || return
   logging_revamped_prune_active=$(logging_revamped_active) || return
-  logging_revamped_prune_files=$(logging_revamped_times | logging_revamped_idle "${logging_revamped_prune_active}" | logging_revamped_victims "${logging_revamped_prune_now}" "${LOGGING_REVAMPED_S_retain_days}" "${LOGGING_REVAMPED_S_retain_max}") || return
+  logging_revamped_prune_times=$(logging_revamped_times) || logging_revamped_prune_times=""
+  logging_revamped_prune_idle=$(printf '%s' "${logging_revamped_prune_times}" | logging_revamped_idle "${logging_revamped_prune_active}") || logging_revamped_prune_idle=""
+  logging_revamped_prune_files=$(printf '%s' "${logging_revamped_prune_idle}" | logging_revamped_victims "${logging_revamped_prune_now}" "${LOGGING_REVAMPED_S_retain_days}" "${LOGGING_REVAMPED_S_retain_max}") || return
   logging_revamped_prune_count=0
   if [ -n "${logging_revamped_prune_files}" ]; then
     logging_revamped_prune_count=$(printf '%s\n' "${logging_revamped_prune_files}" | grep -c '') || return
