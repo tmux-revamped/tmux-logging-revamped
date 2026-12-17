@@ -1,6 +1,6 @@
-<div align="center">
+<h1 align="center">tmux-logging-revamped</h1>
 
-# tmux-logging-revamped
+<div align="center">
 
 <strong>任意のペインをファイルに保存します。ライブのログ記録、スクロールバック全体、1 回限りのスクリーンショットに対応します。</strong>
 
@@ -39,7 +39,7 @@ tmux-main-0-0-20261117-092106-before-deploy.history
 ### 前提条件
 
 | ツール | バージョン | 用途 |
-|:-----|:--------|:---------|
+| :----- | :-------- | :--------- |
 | tmux | 3.2 以降 | ファミリー共通の最低バージョン。ポップアップ、ペインのオプション、プロンプトの `%%%` に必要です |
 | fzf | 任意 | 検索結果から 1 つ選びます |
 | gzip | 任意 | `compress` 用 |
@@ -96,7 +96,7 @@ set -g @logging_revamped_output_only '1'
 削除が自動で実行されることはありません。メニューで「Prune old logs」を選ぶか、`logging-revamped prune` を実行します。
 
 | コマンド | 動作 |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `logging-revamped apply` | キーとステータス表示を今すぐ割り当てます。プラグインの読み込み時にエントリーポイントが実行します |
 | `logging-revamped list` | `apply` が送るコマンドをすべて表示し、何も変更しません。`--json` で 1 つのオブジェクトを出力します |
 | `logging-revamped toggle` | `pipe-pane` によるアクティブなペインからファイルへの書き出しを開始または停止します |
@@ -119,12 +119,12 @@ set -g @logging_revamped_output_only '1'
 ファイル名は、セッション、ウィンドウ、ペイン、`YYYYmmdd-HHMMSS` 形式のタイムスタンプ、種類から作られます。例：`tmux-main-1-0-20260622-143005.history`。各部分は英数字、`.`、`_`、`-` だけに変換されるため、`feature/login` という名前のセッションでもログのディレクトリの外に出ません。
 
 | オプション | 既定値 | 意味 |
-|:-----------|:-------|:-----|
+| :----------- | :------- | :----- |
 | `@logging_revamped_path` | `~/.tmux/logs` | すべてのファイルを置くディレクトリ。最初に必要になったときにモード 700 で作成します |
 | `@logging_revamped_color` | `0` | `1` にすると、保存したスクロールバックと画面に ANSI の色のシーケンスを残します |
 | `@logging_revamped_rolling` | `0` | `1` にすると、ライブログはセッションごとに 1 つの `tmux-<session>-session.log` に追記されます |
 | `@logging_revamped_output_only` | `0` | `1` にすると、保存したスクロールバックと画面からプロンプトのパターンに一致する行を除きます |
-| `@logging_revamped_prompt_pattern` | `^[[:space:]]*[#$%>] ` | 出力のみモードで除く行の拡張正規表現 |
+| `@logging_revamped_prompt_pattern` | `^[[:space:]]*[#$%>]` | 出力のみモードで除く行の拡張正規表現 |
 | `@logging_revamped_retain_days` | `0` | 0 より大きい場合、削除操作はこの日数より古い未圧縮のログを削除します |
 | `@logging_revamped_retain_max` | `0` | 0 より大きい場合、削除操作は新しい順にこの件数だけログを残します |
 | `@logging_revamped_pager` | `less` | 検索の一致を開くページャー。`<pager> +<line> -- <file>` の形で呼び出します |
@@ -134,7 +134,7 @@ set -g @logging_revamped_output_only '1'
 各キーのオプションには tmux のキー名を指定します。空の値または `off` では何も割り当てません。
 
 | オプション | 既定値 | 操作 |
-|:-----------|:-------|:-----|
+| :----------- | :------- | :----- |
 | `@logging_revamped_menu_key` | `M-l` | ログのメニュー |
 | `@logging_revamped_toggle_key` | 空 | ライブログの切り替え |
 | `@logging_revamped_save_key` | 空 | スクロールバックの保存 |
@@ -227,19 +227,19 @@ set -g @logging_revamped_output_only '1'
 プラグインは POSIX `sh` です。CI は下の各行ですべてのテストを実行します。
 
 | シェル | 状態 |
-|:------|:-------|
+| :------ | :------- |
 | `dash`、macOS の `/bin/sh` | 対応 |
 | `bash` 3.2 と 5.x、システムの `zsh` と Homebrew の `zsh` | 対応 |
 
 | システム | 状態 |
-|:-------|:-------|
+| :------- | :------- |
 | macOS | Apple Silicon と Intel の Tahoe。付属のツール、Homebrew の GNU ツール、Homebrew の uutils で確認 |
 | Linux | x86_64 と arm64 の Ubuntu 26.04。GNU coreutils、uutils、BusyBox で確認 |
 
 ## 開発
 
 | コマンド | 実行内容 |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `make fmt` | すべてのスクリプトに shfmt `-i 2` をかけます |
 | `make lint` | shfmt、ShellCheck、mandoc、yamllint、actionlint を、指摘ゼロで通します |
 | `make test` | システムの `sh` で bats のテスト |
@@ -266,7 +266,7 @@ macOS では、`brew bundle` を実行すると、これらのターゲットが
 あるメンバーで見つかった不具合は、修正完了とする前に全メンバーで同じ不具合を探します。
 
 | メンバー | 機能 |
-|---|---|
+| --- | --- |
 | [`tmux-autoreload-revamped`](https://github.com/tmux-revamped/tmux-autoreload-revamped) | tmuxの設定を編集して保存するだけで、キーもコマンドも使わずに自動で再読み込みされます |
 | [`tmux-battery-revamped`](https://github.com/tmux-revamped/tmux-battery-revamped) | tmuxのステータスバーに電池の状態を表示し、ステータスの描画を一切止めません |
 | [`tmux-bluetooth-revamped`](https://github.com/tmux-revamped/tmux-bluetooth-revamped) | 接続中のすべてのBluetooth機器とその電池残量をtmuxのステータスバーに表示し、描画を止めません |

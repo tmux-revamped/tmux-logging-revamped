@@ -7,7 +7,7 @@ Guidance for anyone, human or agent, changing tmux-logging-revamped. What it is 
 ## Layout
 
 | Path | Holds |
-|:-----|:------|
+| :----- | :------ |
 | [`logging-revamped.tmux`](logging-revamped.tmux) | The entry point TPM runs: it runs `bin/logging-revamped apply` |
 | [`bin/logging-revamped`](bin/logging-revamped) | The command: `apply`, `list`, every action, `doctor`, `version`, `help` and the menu. `apply` and the actions run without loading the interface modules |
 | [`lib/logging.sh`](lib/logging.sh) | Reading the settings and the pane, the bindings, the status indicator, and every action |

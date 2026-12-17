@@ -1,6 +1,6 @@
-<div align="center">
+<h1 align="center">tmux-logging-revamped</h1>
 
-# tmux-logging-revamped
+<div align="center">
 
 <strong>將任何窗格儲存到檔案：即時記錄、完整捲動緩衝區或一次性截圖。</strong>
 
@@ -39,7 +39,7 @@ tmux-main-0-0-20261117-092106-before-deploy.history
 ### 前提條件
 
 | 工具 | 版本 | 用途 |
-|:-----|:--------|:---------|
+| :----- | :-------- | :--------- |
 | tmux | 3.2 或以上 | 系列的最低版本：彈出視窗、窗格選項和提示中的 `%%%` 都需要它 |
 | fzf | 可選 | 從搜尋結果中選擇一項 |
 | gzip | 可選 | 用於 `compress` |
@@ -96,7 +96,7 @@ set -g @logging_revamped_output_only '1'
 清理不會自動執行：在選單中選擇「Prune old logs」，或執行 `logging-revamped prune`。
 
 | 命令 | 作用 |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `logging-revamped apply` | 立即綁定按鍵和狀態指示；插件載入時入口點會執行它 |
 | `logging-revamped list` | 列出 `apply` 會發送的每個指令，不作任何修改；`--json` 輸出一個物件 |
 | `logging-revamped toggle` | 用 `pipe-pane` 開始或停止將目前窗格寫入檔案 |
@@ -119,12 +119,12 @@ set -g @logging_revamped_output_only '1'
 檔案名稱由工作階段、視窗和窗格、`YYYYmmdd-HHMMSS` 格式的時間戳記以及類型組成，例如 `tmux-main-1-0-20260622-143005.history`。每一部分都只保留字母、數字、`.`、`_` 和 `-`，所以名為 `feature/login` 的工作階段亦不會跑出記錄目錄。
 
 | 選項 | 預設值 | 意思 |
-|:-----|:-------|:-----|
+| :----- | :------- | :----- |
 | `@logging_revamped_path` | `~/.tmux/logs` | 存放所有檔案的目錄；首次需要時以 700 權限建立 |
 | `@logging_revamped_color` | `0` | 設為 `1` 時，在儲存的捲動緩衝區和畫面中保留 ANSI 顏色序列 |
 | `@logging_revamped_rolling` | `0` | 設為 `1` 時，即時記錄附加到每個工作階段一個的 `tmux-<session>-session.log` |
 | `@logging_revamped_output_only` | `0` | 設為 `1` 時，從儲存的捲動緩衝區和畫面中去除符合提示符模式的行 |
-| `@logging_revamped_prompt_pattern` | `^[[:space:]]*[#$%>] ` | 只輸出模式要去除的行所用的延伸正規表示式 |
+| `@logging_revamped_prompt_pattern` | `^[[:space:]]*[#$%>]` | 只輸出模式要去除的行所用的延伸正規表示式 |
 | `@logging_revamped_retain_days` | `0` | 大於 0 時，清理會刪除早於此日數的未壓縮記錄 |
 | `@logging_revamped_retain_max` | `0` | 大於 0 時，清理只保留最新的這個數目的記錄 |
 | `@logging_revamped_pager` | `less` | 開啟搜尋符合項目的分頁程式，以 `<pager> +<line> -- <file>` 方式呼叫 |
@@ -134,7 +134,7 @@ set -g @logging_revamped_output_only '1'
 每個按鍵選項接受一個 tmux 按鍵名稱。值為空或 `off` 時不綁定任何按鍵。
 
 | 選項 | 預設值 | 動作 |
-|:-----|:-------|:-----|
+| :----- | :------- | :----- |
 | `@logging_revamped_menu_key` | `M-l` | 記錄選單 |
 | `@logging_revamped_toggle_key` | 空 | 切換即時記錄 |
 | `@logging_revamped_save_key` | 空 | 儲存捲動緩衝區 |
@@ -227,19 +227,19 @@ set -g @logging_revamped_output_only '1'
 插件是 POSIX `sh`。CI 在下列每一行上執行全部測試。
 
 | Shell | 狀態 |
-|:------|:-------|
+| :------ | :------- |
 | `dash`、macOS 上的 `/bin/sh` | 支援 |
 | `bash` 3.2 和 5.x、系統內建的 `zsh` 和 Homebrew 的 `zsh` | 支援 |
 
 | 系統 | 狀態 |
-|:-------|:-------|
+| :------- | :------- |
 | macOS | Apple Silicon 和 Intel 上的 Tahoe，使用內建的工具、Homebrew 的 GNU 工具和 Homebrew 的 uutils |
 | Linux | x86_64 和 arm64 上的 Ubuntu 26.04，使用 GNU coreutils、uutils 和 BusyBox |
 
 ## 開發
 
 | 指令 | 執行內容 |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `make fmt` | 對每個腳本執行 shfmt `-i 2` |
 | `make lint` | shfmt、ShellCheck、mandoc、yamllint 和 actionlint，零警告 |
 | `make test` | 在系統 `sh` 下執行 bats 測試 |
@@ -266,7 +266,7 @@ set -g @logging_revamped_output_only '1'
 在一個成員中發現的缺陷，要在全部成員中排查後才算修正完成。
 
 | 成員 | 功能 |
-|---|---|
+| --- | --- |
 | [`tmux-autoreload-revamped`](https://github.com/tmux-revamped/tmux-autoreload-revamped) | 編輯並儲存 tmux 設定後，它會自動重新載入，毋須按鍵，也毋須指令 |
 | [`tmux-battery-revamped`](https://github.com/tmux-revamped/tmux-battery-revamped) | 在 tmux 狀態列顯示電池狀態，從不阻塞狀態列繪製 |
 | [`tmux-bluetooth-revamped`](https://github.com/tmux-revamped/tmux-bluetooth-revamped) | 在 tmux 狀態列顯示每部已連接的藍牙裝置及其電量，不阻塞繪製 |

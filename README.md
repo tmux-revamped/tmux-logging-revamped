@@ -1,6 +1,6 @@
-<div align="center">
+<h1 align="center">tmux-logging-revamped</h1>
 
-# tmux-logging-revamped
+<div align="center">
 
 <strong>Capture any pane to a file: live logging, full scrollback, or a one-shot screenshot.</strong>
 
@@ -39,7 +39,7 @@ The plugin writes a tmux pane to a file in three ways: a live log that grows as 
 ### Prerequisites
 
 | Tool | Version | Used for |
-|:-----|:--------|:---------|
+| :----- | :-------- | :--------- |
 | tmux | 3.2 or later | the family floor: popups, pane options and `%%%` in prompts |
 | fzf | optional | picks a search match |
 | gzip | optional | `compress` |
@@ -96,7 +96,7 @@ set -g @logging_revamped_output_only '1'
 Pruning never runs by itself: pick "Prune old logs" from the menu or run `logging-revamped prune`.
 
 | Command | What it does |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `logging-revamped apply` | Binds the keys and the status indicator now; the entry point runs it when tmux loads the plugin |
 | `logging-revamped list` | Prints every command `apply` would send and changes nothing; `--json` prints one object |
 | `logging-revamped toggle` | Starts or stops piping the active pane to a file with `pipe-pane` |
@@ -119,12 +119,12 @@ Pruning never runs by itself: pick "Prune old logs" from the menu or run `loggin
 Every file name is built from the session, window and pane, a `YYYYmmdd-HHMMSS` timestamp and the kind, such as `tmux-main-1-0-20260622-143005.history`. Each part is reduced to letters, digits, `.`, `_` and `-`, so a session named `feature/login` stays inside the log directory.
 
 | Option | Default | Meaning |
-|:-------|:--------|:--------|
+| :------- | :-------- | :-------- |
 | `@logging_revamped_path` | `~/.tmux/logs` | Directory for every file; created with mode 700 when first needed |
 | `@logging_revamped_color` | `0` | `1` keeps the ANSI color sequences in saved scrollback and screens |
 | `@logging_revamped_rolling` | `0` | `1` makes the live log append to one `tmux-<session>-session.log` per session |
 | `@logging_revamped_output_only` | `0` | `1` drops lines matching the prompt pattern from saved scrollback and screens |
-| `@logging_revamped_prompt_pattern` | `^[[:space:]]*[#$%>] ` | Extended regex for the lines that output-only mode drops |
+| `@logging_revamped_prompt_pattern` | `^[[:space:]]*[#$%>]` | Extended regex for the lines that output-only mode drops |
 | `@logging_revamped_retain_days` | `0` | Above `0`, prune deletes uncompressed logs older than this many days |
 | `@logging_revamped_retain_max` | `0` | Above `0`, prune keeps only this many of the newest logs |
 | `@logging_revamped_pager` | `less` | Pager a search match opens in, called as `<pager> +<line> -- <file>` |
@@ -134,7 +134,7 @@ Every file name is built from the session, window and pane, a `YYYYmmdd-HHMMSS` 
 Each key option takes a tmux key name. An empty value or `off` binds nothing.
 
 | Option | Default | Action |
-|:-------|:--------|:-------|
+| :------- | :-------- | :------- |
 | `@logging_revamped_menu_key` | `M-l` | Logging menu |
 | `@logging_revamped_toggle_key` | empty | Toggle live log |
 | `@logging_revamped_save_key` | empty | Save scrollback |
@@ -227,19 +227,19 @@ A live log is `pipe-pane` running `cat >>` into the file under umask 077. Scroll
 The plugin is POSIX `sh`. CI runs every suite on each row below.
 
 | Shell | Status |
-|:------|:-------|
+| :------ | :------- |
 | `dash`, `/bin/sh` on macOS | Supported |
 | `bash` 3.2 and 5.x, the system's `zsh` and Homebrew's | Supported |
 
 | System | Status |
-|:-------|:-------|
+| :------- | :------- |
 | macOS | Tahoe on Apple Silicon and Intel, with the tools it ships, Homebrew's GNU tools and Homebrew's uutils |
 | Linux | Ubuntu 26.04 on x86_64 and arm64, with GNU coreutils, uutils and BusyBox |
 
 ## Development
 
 | Command | What it runs |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `make fmt` | shfmt `-i 2` on every script |
 | `make lint` | shfmt, ShellCheck, mandoc, yamllint and actionlint, at zero findings |
 | `make test` | The bats suites under the system `sh` |
@@ -266,7 +266,7 @@ This plugin is one member of the tmux-revamped family. Every member carries the 
 A defect found in one member is hunted across all of them before the fix is called done.
 
 | Member | What it does |
-|---|---|
+| --- | --- |
 | [`tmux-autoreload-revamped`](https://github.com/tmux-revamped/tmux-autoreload-revamped) | Edit your tmux config, save, and watch it reload itself, no key, no command |
 | [`tmux-battery-revamped`](https://github.com/tmux-revamped/tmux-battery-revamped) | Battery status for your tmux status bar, without ever blocking the status render |
 | [`tmux-bluetooth-revamped`](https://github.com/tmux-revamped/tmux-bluetooth-revamped) | Every connected Bluetooth device and its battery in your tmux status bar, without blocking the render |
