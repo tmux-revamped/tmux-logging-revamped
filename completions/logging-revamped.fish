@@ -37,3 +37,5 @@ complete -c logging-revamped -l retain-days -x -d 'prune logs older than this ma
 complete -c logging-revamped -l retain-max -x -d 'prune the oldest logs beyond this many'
 complete -c logging-revamped -l status-on -x -d 'indicator while a pane is logged'
 complete -c logging-revamped -l status-off -x -d 'indicator otherwise'
+complete -c logging-revamped -l medium -x -d 'placeholders a medium-width client shows'
+complete -c logging-revamped -l compact -x -d 'placeholders a narrow client shows'

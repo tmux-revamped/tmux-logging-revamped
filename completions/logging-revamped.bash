@@ -28,13 +28,13 @@ _logging_revamped() {
     _logging_revamped_reply -W "0 1" -- "${cur}" || :
     return
     ;;
-  --menu-key | --toggle-key | --save-key | --screenshot-key | --label-key | --window-key | --clear-key | --tail-key | --search-key | --path | --prompt-pattern | --pager | --retain-days | --retain-max | --status-on | --status-off)
+  --menu-key | --toggle-key | --save-key | --screenshot-key | --label-key | --window-key | --clear-key | --tail-key | --search-key | --path | --prompt-pattern | --pager | --retain-days | --retain-max | --status-on | --status-off | --medium | --compact)
     return
     ;;
   *) ;;
   esac
 
-  _logging_revamped_reply -W "apply list toggle save screenshot label window clear tail search copy compress prune status doctor version help --json --theme --menu-key --toggle-key --save-key --screenshot-key --label-key --window-key --clear-key --tail-key --search-key --path --rolling --color --output-only --prompt-pattern --pager --retain-days --retain-max --status-on --status-off" -- "${cur}" || :
+  _logging_revamped_reply -W "apply list toggle save screenshot label window clear tail search copy compress prune status doctor version help --json --theme --menu-key --toggle-key --save-key --screenshot-key --label-key --window-key --clear-key --tail-key --search-key --path --rolling --color --output-only --prompt-pattern --pager --retain-days --retain-max --status-on --status-off --medium --compact" -- "${cur}" || :
 }
 
 complete -F _logging_revamped logging-revamped

@@ -130,6 +130,9 @@ Every file name is built from the session, window and pane, a `YYYYmmdd-HHMMSS` 
 | `@logging_revamped_pager` | `less` | Pager a search match opens in, called as `<pager> +<line> -- <file>` |
 | `@logging_revamped_status_on` | `*` | Text `#{logging_status}` shows while the active pane is logged |
 | `@logging_revamped_status_off` | empty | Text `#{logging_status}` shows otherwise |
+| `@logging_revamped_medium` | `status` | Placeholders a client between the two breakpoints shows, `all` or `off` |
+| `@logging_revamped_compact` | `status` | Placeholders a client below the lower breakpoint shows, `all` or `off` |
+| `@revamped_breakpoints` | `120 200` | The two widths in columns, shared by the family, that pick the full, medium and compact forms; `off` keeps the full form |
 
 Each key option takes a tmux key name. An empty value or `off` binds nothing.
 
@@ -149,7 +152,16 @@ Copy, compress, prune and doctor have no key option and are reached from the men
 
 Every option is also a command option with dashes, such as `--path ~/logs`, and an environment variable, such as `LOGGING_REVAMPED_PATH`; the command line wins over the environment, and the environment over the tmux option. An empty tmux option means its default. `doctor` names any setting that holds a value the plugin does not know. One given to `apply` rides on every binding.
 
-The plugin writes three options itself: the pane option `@logging_revamped_file`, the file a logged pane writes to, and the global `@logging_revamped_prompt` and `@logging_revamped_search_pattern`, which carry a typed reply to the tool.
+The plugin writes four options itself: the pane option `@logging_revamped_file`, the file a logged pane writes to, the global `@logging_revamped_prompt` and `@logging_revamped_search_pattern`, which carry a typed reply to the tool, and the global `@logging_revamped_out_status`, which holds the indicator's format while a tier drops it.
+
+## Status width
+
+A narrow client keeps only the placeholders that carry the main figure, so a crowded status line still fits, as a web page adapts to a phone, a tablet and a desktop. tmux picks the form per client while it draws, so no process runs. Below the higher of the two widths in the shared `@revamped_breakpoints`, `120 200` by default, a client shows only the placeholders `@logging_revamped_medium` names; below the lower one, only those `@logging_revamped_compact` names. `all` keeps every placeholder, `off` none, and `@revamped_breakpoints` set to `off` shows every placeholder at any width. The one placeholder, `#{logging_status}`, is named `status`, so both defaults keep it at every width.
+
+```tmux
+set -g @revamped_breakpoints '100 180'
+set -g @logging_revamped_compact 'off'
+```
 
 <a id="how-it-works"></a>
 

@@ -21,7 +21,7 @@ Guidance for anyone, human or agent, changing tmux-logging-revamped. What it is 
 ## Names
 
 - Settings are the tmux options `@logging_revamped_<setting>` listed in `LOGGING_REVAMPED_SETTINGS`, the long options with dashes, such as `--retain-days`, and the environment variables `LOGGING_REVAMPED_<SETTING>`.
-- The pane option `@logging_revamped_file` holds the file a logged pane writes to, and the global `@logging_revamped_prompt` and `@logging_revamped_search_pattern` carry a typed reply to the tool; all three are state, never settings.
+- The pane option `@logging_revamped_file` holds the file a logged pane writes to, the global `@logging_revamped_prompt` and `@logging_revamped_search_pattern` carry a typed reply to the tool, and the global `@logging_revamped_out_status` holds the indicator's format while a tier drops it; all four are state, never settings.
 - The placeholder is `#{logging_status}`.
 - The version constant is `LOGGING_REVAMPED_VERSION`.
 - The command's own functions and the library's never share a name, because the command is sourced after the library and would replace it.
@@ -33,6 +33,7 @@ Guidance for anyone, human or agent, changing tmux-logging-revamped. What it is 
 - The menu key is bound to `display-menu` itself, so opening the menu starts no process; each item runs the tool with its action.
 - A key set to `off` or left empty binds nothing. Only the default menu key, `M-l`, is skipped when someone else holds it, and `doctor` names it; a key the person names is bound whoever holds it. Two actions set to one key bind it for the first and the clash is named.
 - `#{logging_status}` in `status-left` or `status-right` becomes a `#{?pane_pipe,on,off}` format tmux draws itself, with a comma in either glyph escaped. A string without the placeholder is not written, so loading twice changes nothing.
+- When `@logging_revamped_medium` or `@logging_revamped_compact` drops `status`, the placeholder becomes `#{E:@logging_revamped_out_status}` wrapped, through `revamped_publish_placeholders`, in the `#{client_width}` conditional of the shared `@revamped_breakpoints`, which `apply` reads in the same `display-message` call, and `apply` writes the `#{?pane_pipe,...}` format into that option in the same tmux call; when every tier keeps it, the format is written inline as before. The defaults keep `status` at every width.
 - A setting `apply` got from the command line or the environment rides, as an option, on every binding; `LOGGING_REVAMPED_CARRIED` lists the ones that ride.
 - Each action reads the settings and the pane once, then sends its tmux commands and its message in one call.
 - The entry point clears every inherited `REVAMPED_` variable except the test switches, and every `LOGGING_REVAMPED_*_LOADED` guard; every other global is assigned outright in the state file.
@@ -59,4 +60,6 @@ Guidance for anyone, human or agent, changing tmux-logging-revamped. What it is 
 
 ## Gaps against FAMILY.md
 
-As of 2026-11-17, none.
+As of 2026-12-17:
+
+- No screen records the medium and compact forms a narrower client draws yet.

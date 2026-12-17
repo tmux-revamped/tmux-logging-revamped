@@ -44,6 +44,8 @@ _logging_revamped() {
     '--retain-max[prune the oldest logs beyond this many]:value:' \
     '--status-on[indicator while a pane is logged]:value:' \
     '--status-off[indicator otherwise]:value:' \
+    '--medium[placeholders a medium-width client shows]:value:' \
+    '--compact[placeholders a narrow client shows]:value:' \
     '1:command:->command'
 
   if [[ "${state}" == command ]]; then

@@ -206,20 +206,31 @@ What the status indicator shows while the pane is logged. The default is *.
 .B @logging_revamped_status_off
 What it shows otherwise. The default is nothing.
 .TP
+.B @logging_revamped_medium
+The placeholders, named without logging_ and separated by spaces, that a client between the two breakpoints shows; all keeps every one and off none. The default is status.
+.TP
+.B @logging_revamped_compact
+The placeholders a client narrower than the lower breakpoint shows, in the same form. The default is status.
+.TP
+.B @revamped_breakpoints
+The two rising widths in columns, shared by the family, at which a client switches from the compact to the medium and from the medium to the full form. off shows every placeholder at any width, and any other value keeps the default, 120 200.
+.TP
 .B @revamped_theme
 The theme of every tmux-revamped tool, when nothing else sets one. The default
 is
 .BR kodougu .
 .PP
 The placeholder #{logging_status} in status-left or status-right becomes a
-format tmux draws itself. The plugin writes three options itself: the pane
+format tmux draws itself. The plugin writes four options itself: the pane
 option
 .BR @logging_revamped_file ,
-the file a logged pane writes to, and the global
+the file a logged pane writes to, the global
 .B @logging_revamped_prompt
 and
 .BR @logging_revamped_search_pattern ,
-which carry a typed reply to the tool.
+which carry a typed reply to the tool, and the global
+.BR @logging_revamped_out_status ,
+which holds the indicator's format while a tier drops it.
 .SH FILES
 .TP
 .I ~/.tmux/logs

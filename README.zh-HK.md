@@ -130,6 +130,9 @@ set -g @logging_revamped_output_only '1'
 | `@logging_revamped_pager` | `less` | 開啟搜尋符合項目的分頁程式，以 `<pager> +<line> -- <file>` 方式呼叫 |
 | `@logging_revamped_status_on` | `*` | 目前窗格正在記錄時 `#{logging_status}` 顯示的文字 |
 | `@logging_revamped_status_off` | 空 | 其他情況下 `#{logging_status}` 顯示的文字 |
+| `@logging_revamped_medium` | `status` | 寬度在兩個斷點之間的用戶端顯示的佔位符，或 `all`、`off` |
+| `@logging_revamped_compact` | `status` | 比較小的斷點更窄的用戶端顯示的佔位符，或 `all`、`off` |
+| `@revamped_breakpoints` | `120 200` | 選擇完整、中等和精簡形式的兩個寬度（列數），整個系列共用；`off` 保持完整形式 |
 
 每個按鍵選項接受一個 tmux 按鍵名稱。值為空或 `off` 時不綁定任何按鍵。
 
@@ -149,7 +152,16 @@ set -g @logging_revamped_output_only '1'
 
 每個選項亦可以用帶連字號的命令選項（例如 `--path ~/logs`）和環境變數（例如 `LOGGING_REVAMPED_PATH`）設定；命令列優先於環境變數，環境變數優先於 tmux 選項。空的 tmux 選項表示使用預設值。`doctor` 會指出數值無法識別的設定。傳給 `apply` 的選項會隨每個綁定一起生效。
 
-插件自己寫入三個選項：窗格選項 `@logging_revamped_file` 是正在記錄的窗格寫入的檔案，全域的 `@logging_revamped_prompt` 和 `@logging_revamped_search_pattern` 把輸入的回覆交給工具。
+插件自己寫入四個選項：窗格選項 `@logging_revamped_file` 是正在記錄的窗格寫入的檔案，全域的 `@logging_revamped_prompt` 和 `@logging_revamped_search_pattern` 把輸入的回覆交給工具，全域的 `@logging_revamped_out_status` 在某個級別去掉佔位符時保存指示器的格式。
+
+## 狀態列寬度
+
+較窄的用戶端只保留表示主要數值的佔位符，所以擠迫的狀態列也能放得下，就像網頁適應手機、平板電腦和桌面電腦一樣。tmux 在繪製時為每個用戶端選擇形式，所以不會啟動任何程序。用戶端比共用選項 `@revamped_breakpoints`（預設 `120 200`）中較大的寬度窄時，只顯示 `@logging_revamped_medium` 列出的佔位符；比較小的寬度窄時，只顯示 `@logging_revamped_compact` 列出的佔位符。`all` 保留全部，`off` 一個也不保留，把 `@revamped_breakpoints` 設為 `off` 則在任何寬度下都顯示全部佔位符。唯一的佔位符 `#{logging_status}` 名為 `status`，所以兩個預設值在任何寬度下都保留它。
+
+```tmux
+set -g @revamped_breakpoints '100 180'
+set -g @logging_revamped_compact 'off'
+```
 
 <a id="運作原理"></a>
 

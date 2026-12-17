@@ -9,9 +9,11 @@ LOGGING_REVAMPED_LOGGING_LOADED=1
 . "${REVAMPED_LIB}/tmux.sh"
 # shellcheck source=SCRIPTDIR/../lib/command.sh
 . "${REVAMPED_LIB}/command.sh"
+# shellcheck source=SCRIPTDIR/../lib/publish.sh
+. "${REVAMPED_LIB}/publish.sh"
 
 logging_revamped_format() {
-  printf '%s\n' "${LOGGING_REVAMPED_SETTINGS}" | awk -F '\t' -v file="${LOGGING_REVAMPED_FILE}" '{ printf "%s#{@logging_revamped_%s}", (NR > 1 ? "\t" : ""), $1 } END { printf "\t#{pane_pipe}\t#{pane_id}\t#{session_name}\t#{window_index}\t#{pane_index}\t#{window_id}\t#{%s}", file }'
+  printf '%s\n' "${LOGGING_REVAMPED_SETTINGS}" | awk -F '\t' -v file="${LOGGING_REVAMPED_FILE}" '{ printf "%s#{@logging_revamped_%s}", (NR > 1 ? "\t" : ""), $1 } END { printf "\t#{pane_pipe}\t#{pane_id}\t#{session_name}\t#{window_index}\t#{pane_index}\t#{window_id}\t#{%s}\t#{@revamped_breakpoints}", file }'
 }
 
 logging_revamped_resolve() {
@@ -34,6 +36,7 @@ logging_revamped_resolve() {
       print "index\t" live[count + 5]
       print "window_id\t" live[count + 6]
       print "file\t" live[count + 7]
+      print "breakpoints\t" live[count + 8]
     }
   '
 }
@@ -211,17 +214,15 @@ logging_revamped_status_format() {
 }
 
 logging_revamped_replaced() {
-  printf '%s\n' "$1" | LOGGING_REVAMPED_PUT="$2" awk -v find="${LOGGING_REVAMPED_PLACEHOLDER}" '
-    {
-      out = ""
-      line = $0
-      while ((at = index(line, find)) > 0) {
-        out = out substr(line, 1, at - 1) ENVIRON["LOGGING_REVAMPED_PUT"]
-        line = substr(line, at + length(find))
-      }
-      print out line
-    }
-  '
+  revamped_publish_breakpoints "${LOGGING_REVAMPED_S_breakpoints}"
+  logging_revamped_replaced_tiered=$(revamped_publish_placeholders "$1" '#{' "${LOGGING_REVAMPED_PLACEHOLDERS}" "#{E:${LOGGING_REVAMPED_STATUS_OPTION}" '}' "${LOGGING_REVAMPED_S_medium}" "${LOGGING_REVAMPED_S_compact}") || return
+  revamped_publish_replace "${LOGGING_REVAMPED_PLACEHOLDER}" "#{E:${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}}" "$1"
+  if [ "${logging_revamped_replaced_tiered}" != "${revamped_publish_replace_out}" ]; then
+    printf '%s\n' "${logging_revamped_replaced_tiered}"
+    return 0
+  fi
+  revamped_publish_replace "${LOGGING_REVAMPED_PLACEHOLDER}" "$2" "$1"
+  printf '%s\n' "${revamped_publish_replace_out}"
 }
 
 logging_revamped_plan_status() {
@@ -233,6 +234,10 @@ logging_revamped_plan_status() {
     *) continue ;;
     esac
     logging_revamped_plan_status_new=$(logging_revamped_replaced "${logging_revamped_plan_status_now}" "${logging_revamped_plan_status_format}") || return
+    case "${logging_revamped_plan_status_new}" in
+    *"#{E:${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}}"*) logging_revamped_emit set-option -gq "${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}" "${logging_revamped_plan_status_format}" ;;
+    *) ;;
+    esac
     logging_revamped_emit set-option -gq "${logging_revamped_plan_status_option}" "${logging_revamped_plan_status_new}"
   done
 }

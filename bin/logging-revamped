@@ -104,14 +104,25 @@ tmux options:
   @logging_revamped_status_on       what #{logging_status} shows while a pane
                                     is logged (*)
   @logging_revamped_status_off      what it shows otherwise (nothing)
+  @logging_revamped_medium          placeholders a client between the two
+                                    breakpoints shows (default status)
+  @logging_revamped_compact         placeholders a client below the lower
+                                    breakpoint shows (default status)
+  @revamped_breakpoints             the two widths in columns that pick
+                                    the full, medium and compact forms,
+                                    shared by the family (default 120 200)
   @revamped_theme                   the family look (kodougu)
 
 notes:
   The entry point runs apply once when tmux loads the plugin. A key set to off
   binds nothing, and a key someone else holds is left alone and named by
   doctor. #{logging_status} in status-left or status-right becomes a format
-  tmux draws itself, so the indicator starts no process. A live log is never
-  compressed or pruned while its pane writes it.
+  tmux draws itself, so the indicator starts no process. A client narrower
+  than the higher breakpoint shows only the placeholders medium names, and
+  one narrower than the lower breakpoint only those compact names; all keeps
+  every one, off none, and @revamped_breakpoints off shows every placeholder
+  at any width. A live log is never compressed or pruned while its pane
+  writes it.
 
 examples:
   logging-revamped toggle

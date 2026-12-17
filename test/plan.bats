@@ -122,6 +122,53 @@ lacks() {
   [[ "${lines[1]}" == 'set-option -gq status-right #{?pane_pipe,REC,idle} %H:%M #{?pane_pipe,REC,idle}' ]]
 }
 
+@test "plan - a placeholder a tier drops is wrapped in the width conditional and its format kept in an option" {
+  # Arrange
+  var status-right '#{logging_status} %H:%M'
+  option status_on REC
+  option status_off idle
+  option compact off
+  option menu_key off
+
+  # Act
+  planned
+
+  # Assert
+  [[ "${lines[0]}" == 'set-option -gq @logging_revamped_out_status #{?pane_pipe,REC,idle}' ]]
+  [[ "${lines[1]}" == 'set-option -gq status-right #{?#{e|>=:#{client_width},200},#{E:@logging_revamped_out_status},#{?#{e|>=:#{client_width},120},#{E:@logging_revamped_out_status},}} %H:%M' ]]
+}
+
+@test "plan - the medium and compact settings and the shared breakpoints replace the defaults" {
+  # Arrange
+  var status-right '[#{logging_status}]'
+  option medium off
+  option compact status
+  var @revamped_breakpoints '80 100'
+  option menu_key off
+
+  # Act
+  planned
+
+  # Assert
+  [[ "${lines[1]}" == 'set-option -gq status-right [#{?#{e|>=:#{client_width},100},#{E:@logging_revamped_out_status},#{?#{e|>=:#{client_width},80},,#{E:@logging_revamped_out_status}}}]' ]]
+}
+
+@test "plan - breakpoints set to off keep the inline format whatever the tiers drop" {
+  # Arrange
+  var status-right '[#{logging_status}]'
+  option status_on REC
+  option status_off idle
+  option compact off
+  var @revamped_breakpoints off
+  option menu_key off
+
+  # Act
+  planned
+
+  # Assert
+  [[ "${lines[0]}" == 'set-option -gq status-right [#{?pane_pipe,REC,idle}]' ]]
+}
+
 @test "plan - a status string without the placeholder is not written" {
   # Arrange
   var status-left '[#S]'

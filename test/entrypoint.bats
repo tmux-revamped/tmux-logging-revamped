@@ -33,6 +33,31 @@ bats_require_minimum_version 1.5.0
   [[ "${output}" == '#{?pane_pipe,*,} end' ]]
 }
 
+host_walk() {
+  while [[ "$#" -ge 2 ]]; do
+    command tmux -S "${HOST}" resize-window -t host -x "$1"
+    wait_for host_shows "$2" && printf '%s|' "$1"
+    shift 2
+  done
+}
+
+@test "entrypoint - a client draws the full, medium and compact forms as its width crosses the breakpoints" {
+  # Arrange
+  tmux set-option -g status-right 'log[#{logging_status}]'
+  tmux set-option -g status-interval 1
+  tmux set-option -g @logging_revamped_compact off
+  setting status_on REC
+  setting toggle_key L
+  load_plugin
+  press C-b L
+
+  # Act
+  run host_walk 250 'log[REC]' 150 'log[REC]' 90 'log[]'
+
+  # Assert
+  [[ "${output}" == "250|150|90|" ]]
+}
+
 @test "entrypoint - loading twice changes nothing" {
   # Arrange
   local before after
