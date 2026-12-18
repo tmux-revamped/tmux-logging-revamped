@@ -20,6 +20,7 @@ bats_require_minimum_version 1.5.0
 @test "entrypoint - loading binds the menu key and turns the placeholder into a format" {
   # Arrange
   local keys
+  tmux set-option -g @revamped_breakpoints off
   tmux set-option -g status-right '#{logging_status} end'
 
   # Act
@@ -41,7 +42,23 @@ host_walk() {
   done
 }
 
-@test "entrypoint - a client draws the full, medium and compact forms as its width crosses the breakpoints" {
+@test "entrypoint - a client draws the on text at full width, the medium form and the compact character as its width narrows" {
+  # Arrange
+  tmux set-option -g status-right 'log[#{logging_status}]'
+  tmux set-option -g status-interval 1
+  setting status_on REC
+  setting toggle_key L
+  load_plugin
+  press C-b L
+
+  # Act
+  run host_walk 250 'log[REC]' 150 'log[REC]' 90 'log[R]'
+
+  # Assert
+  [[ "${output}" == "250|150|90|" ]]
+}
+
+@test "entrypoint - a client below the lower breakpoint draws nothing when the compact tier drops the indicator" {
   # Arrange
   tmux set-option -g status-right 'log[#{logging_status}]'
   tmux set-option -g status-interval 1
@@ -78,6 +95,7 @@ host_walk() {
   # Arrange
   tmux set-option -g status-right 'log[#{logging_status}]'
   tmux set-option -g status-interval 1
+  tmux set-option -g @revamped_breakpoints off
   setting status_on REC
   setting toggle_key L
   load_plugin

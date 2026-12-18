@@ -152,11 +152,11 @@ set -g @logging_revamped_output_only '1'
 
 どのオプションも、ダッシュ区切りのコマンドオプション（例 `--path ~/logs`）と環境変数（例 `LOGGING_REVAMPED_PATH`）で指定できます。優先順位はコマンドライン、環境変数、tmux オプションの順です。空の tmux オプションは既定値を意味します。`doctor` は、プラグインが認識できない値を持つ設定の名前を表示します。`apply` に渡したものは、すべての割り当てに引き継がれます。
 
-プラグイン自身が書き込むオプションは 4 つです。ペインのオプション `@logging_revamped_file` は記録中のペインが書き込むファイルで、グローバルの `@logging_revamped_prompt` と `@logging_revamped_search_pattern` は入力された返答をツールに渡し、グローバルの `@logging_revamped_out_status` は段階がプレースホルダーを外すあいだ、インジケーターの書式を保持します。
+プラグイン自身が書き込むオプションは 4 つです。ペインのオプション `@logging_revamped_file` は記録中のペインが書き込むファイルで、グローバルの `@logging_revamped_prompt` と `@logging_revamped_search_pattern` は入力された返答をツールに渡し、グローバルの `@logging_revamped_out_status`、`@logging_revamped_out_status_medium`、`@logging_revamped_out_status_compact` は段階が形を短くするか外すあいだ、インジケーターの3つの書式を保持します。
 
 ## ステータスの幅
 
-狭いクライアントは主な数値を表すプレースホルダーだけを残すので、混み合ったステータスラインでも収まります。ウェブページがスマートフォン、タブレット、デスクトップに合わせるのと同じです。tmuxは描画のときにクライアントごとに形を選ぶので、プロセスは起動しません。共有の`@revamped_breakpoints`(既定は`120 200`)の2つの幅のうち大きい方より狭いクライアントは`@logging_revamped_medium`が挙げるプレースホルダーだけを、小さい方より狭いクライアントは`@logging_revamped_compact`が挙げるものだけを表示します。`all`はすべてを残し、`off`は何も残さず、`@revamped_breakpoints`を`off`にするとどの幅でもすべてを表示します。唯一のプレースホルダー`#{logging_status}`の名前は`status`で、どちらの既定もすべての幅でこれを残します。
+狭いクライアントはまず短い形で描き、さらに狭いとプレースホルダーを隠すので、混み合ったステータスラインでも収まります。ウェブページがスマートフォン、タブレット、デスクトップに合わせるのと同じです。ミディアムの形ではインジケーターはオン時のテキストを保ち、ペインが記録中でないときは何も描きません。コンパクトの形ではオン時のテキストの先頭1文字(スタイルで始まるときは`L`)を描き、記録中でないときは何も描きません。loggingにはstatusコマンドがないので、各形はフルの形の隣に専用のオプションとして保存されます。tmuxは描画のときにクライアントごとに形を選ぶので、プロセスは起動しません。共有の`@revamped_breakpoints`(既定は`120 200`)の2つの幅のうち大きい方より狭いクライアントは`@logging_revamped_medium`が挙げるプレースホルダーだけを、小さい方より狭いクライアントは`@logging_revamped_compact`が挙げるものだけを表示します。`all`はすべてを残し、`off`は何も残さず、`@revamped_breakpoints`を`off`にするとどの幅でもすべてを表示します。唯一のプレースホルダー`#{logging_status}`の名前は`status`で、どちらの既定もすべての幅でこれを残します。
 
 ```tmux
 set -g @revamped_breakpoints '100 180'

@@ -80,7 +80,7 @@ source "${BATS_TEST_DIRNAME:-.}/logging_helpers.bash"
 
 @test "logging - the indicator is a format tmux draws, with a comma in a glyph escaped" {
   # Arrange
-  local script='LOGGING_REVAMPED_S_status_on="REC,1" LOGGING_REVAMPED_S_status_off="-"; logging_revamped_status_format; logging_revamped_replaced "a #{logging_status} b #{logging_status}" "<X>"'
+  local script='LOGGING_REVAMPED_S_breakpoints=off LOGGING_REVAMPED_S_status_on="REC,1" LOGGING_REVAMPED_S_status_off="-"; logging_revamped_status_format; logging_revamped_replaced "a #{logging_status} b #{logging_status}" "<X>"'
 
   # Act
   lib_run logging "${script}"

@@ -207,7 +207,7 @@ What the status indicator shows while the pane is logged. The default is *.
 What it shows otherwise. The default is nothing.
 .TP
 .B @logging_revamped_medium
-The placeholders, named without logging_ and separated by spaces, that a client between the two breakpoints shows; all keeps every one and off none. The default is status.
+The placeholders, named without logging_ and separated by spaces, that a client between the two breakpoints shows; all keeps every one and off none. The default is status. A placeholder a tier keeps draws that tier's form: for status, the medium form keeps the on text and draws nothing while the pane is not logged, and the compact form draws the first character of the on text, or L when the on text starts with a style, and nothing otherwise. Logging has no status command, so each form is stored in its own option, @logging_revamped_out_status_medium and @logging_revamped_out_status_compact.
 .TP
 .B @logging_revamped_compact
 The placeholders a client narrower than the lower breakpoint shows, in the same form. The default is status.
@@ -230,7 +230,7 @@ and
 .BR @logging_revamped_search_pattern ,
 which carry a typed reply to the tool, and the global
 .BR @logging_revamped_out_status ,
-which holds the indicator's format while a tier drops it.
+which holds the indicator's format while a tier shortens or drops it, and its \fB_medium\fR and \fB_compact\fR forms.
 .SH FILES
 .TP
 .I ~/.tmux/logs

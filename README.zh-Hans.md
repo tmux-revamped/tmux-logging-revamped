@@ -152,11 +152,11 @@ set -g @logging_revamped_output_only '1'
 
 每个选项也可以用带连字符的命令选项（例如 `--path ~/logs`）和环境变量（例如 `LOGGING_REVAMPED_PATH`）设置；命令行优先于环境变量，环境变量优先于 tmux 选项。空的 tmux 选项表示使用默认值。`doctor` 会指出值无法识别的设置。传给 `apply` 的选项会随每个绑定一起生效。
 
-插件自己写入四个选项：窗格选项 `@logging_revamped_file` 是正在记录的窗格写入的文件，全局的 `@logging_revamped_prompt` 和 `@logging_revamped_search_pattern` 把输入的回复交给工具，全局的 `@logging_revamped_out_status` 在某个档位去掉占位符时保存指示器的格式。
+插件自己写入四个选项：窗格选项 `@logging_revamped_file` 是正在记录的窗格写入的文件，全局的 `@logging_revamped_prompt` 和 `@logging_revamped_search_pattern` 把输入的回复交给工具，全局的 `@logging_revamped_out_status`、`@logging_revamped_out_status_medium` 和 `@logging_revamped_out_status_compact` 在某个档位缩短或去掉占位符时保存指示器的三种格式。
 
 ## 状态栏宽度
 
-较窄的客户端只保留表示主要数值的占位符，所以拥挤的状态栏也能放得下，就像网页适配手机、平板和桌面一样。tmux 在绘制时为每个客户端选择形式，所以不会启动任何进程。客户端比共享选项 `@revamped_breakpoints`（默认 `120 200`）中较大的宽度窄时，只显示 `@logging_revamped_medium` 列出的占位符；比较小的宽度窄时，只显示 `@logging_revamped_compact` 列出的占位符。`all` 保留全部，`off` 一个也不保留，把 `@revamped_breakpoints` 设为 `off` 则在任何宽度下都显示全部占位符。唯一的占位符 `#{logging_status}` 名为 `status`，所以两个默认值在任何宽度下都保留它。
+较窄的客户端先绘制较短的形式，再隐藏占位符，所以拥挤的状态栏也能放得下，就像网页适配手机、平板和桌面一样。中等形式的指示器保留开启时的文字，窗格没有记录时什么也不绘制；紧凑形式绘制开启时文字的第一个字符（文字以样式开头时为 `L`），窗格没有记录时什么也不绘制。logging 没有 status 命令，所以每种形式都存放在完整形式旁边各自的选项中。tmux 在绘制时为每个客户端选择形式，所以不会启动任何进程。客户端比共享选项 `@revamped_breakpoints`（默认 `120 200`）中较大的宽度窄时，只显示 `@logging_revamped_medium` 列出的占位符；比较小的宽度窄时，只显示 `@logging_revamped_compact` 列出的占位符。`all` 保留全部，`off` 一个也不保留，把 `@revamped_breakpoints` 设为 `off` 则在任何宽度下都显示全部占位符。唯一的占位符 `#{logging_status}` 名为 `status`，所以两个默认值在任何宽度下都保留它。
 
 ```tmux
 set -g @revamped_breakpoints '100 180'

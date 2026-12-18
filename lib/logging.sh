@@ -213,9 +213,24 @@ logging_revamped_status_format() {
   printf '#{?pane_pipe,%s,%s}\n' "${logging_revamped_status_format_on}" "${REVAMPED_TMUX_VALUE}"
 }
 
+logging_revamped_status_medium() {
+  revamped_tmux_swap , '#,' "${LOGGING_REVAMPED_S_status_on}"
+  printf '#{?pane_pipe,%s,}\n' "${REVAMPED_TMUX_VALUE}"
+}
+
+logging_revamped_status_compact() {
+  logging_revamped_status_compact_mark="${LOGGING_REVAMPED_S_status_on%"${LOGGING_REVAMPED_S_status_on#?}"}"
+  case "${logging_revamped_status_compact_mark}" in
+  '#') logging_revamped_status_compact_mark="${LOGGING_REVAMPED_COMPACT_MARK}" ;;
+  *) ;;
+  esac
+  revamped_tmux_swap , '#,' "${logging_revamped_status_compact_mark}"
+  printf '#{?pane_pipe,%s,}\n' "${REVAMPED_TMUX_VALUE}"
+}
+
 logging_revamped_replaced() {
   revamped_publish_breakpoints "${LOGGING_REVAMPED_S_breakpoints}"
-  logging_revamped_replaced_tiered=$(revamped_publish_placeholders "$1" '#{' "${LOGGING_REVAMPED_PLACEHOLDERS}" "#{E:${LOGGING_REVAMPED_STATUS_OPTION}" '}' "${LOGGING_REVAMPED_S_medium}" "${LOGGING_REVAMPED_S_compact}") || return
+  logging_revamped_replaced_tiered=$(revamped_publish_placeholders "$1" '#{' "${LOGGING_REVAMPED_PLACEHOLDERS}" "#{E:${LOGGING_REVAMPED_STATUS_OPTION}" '}' "${LOGGING_REVAMPED_S_medium}" "${LOGGING_REVAMPED_S_compact}" "${LOGGING_REVAMPED_SHORT}" '_') || return
   revamped_publish_replace "${LOGGING_REVAMPED_PLACEHOLDER}" "#{E:${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}}" "$1"
   if [ "${logging_revamped_replaced_tiered}" != "${revamped_publish_replace_out}" ]; then
     printf '%s\n' "${logging_revamped_replaced_tiered}"
@@ -225,8 +240,16 @@ logging_revamped_replaced() {
   printf '%s\n' "${revamped_publish_replace_out}"
 }
 
+logging_revamped_plan_status_store() {
+  logging_revamped_emit set-option -gq "${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}" "$1"
+  logging_revamped_emit set-option -gq "${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}_medium" "$2"
+  logging_revamped_emit set-option -gq "${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}_compact" "$3"
+}
+
 logging_revamped_plan_status() {
   logging_revamped_plan_status_format=$(logging_revamped_status_format) || return
+  logging_revamped_plan_status_medium=$(logging_revamped_status_medium) || return
+  logging_revamped_plan_status_compact=$(logging_revamped_status_compact) || return
   for logging_revamped_plan_status_option in status-left status-right; do
     logging_revamped_plan_status_now=$(tmux show-option -gqv "${logging_revamped_plan_status_option}" 2>/dev/null) || logging_revamped_plan_status_now=""
     case "${logging_revamped_plan_status_now}" in
@@ -235,7 +258,7 @@ logging_revamped_plan_status() {
     esac
     logging_revamped_plan_status_new=$(logging_revamped_replaced "${logging_revamped_plan_status_now}" "${logging_revamped_plan_status_format}") || return
     case "${logging_revamped_plan_status_new}" in
-    *"#{E:${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}}"*) logging_revamped_emit set-option -gq "${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}" "${logging_revamped_plan_status_format}" ;;
+    *"#{E:${LOGGING_REVAMPED_STATUS_OPTION}${LOGGING_REVAMPED_STATUS_KIND}"*) logging_revamped_plan_status_store "${logging_revamped_plan_status_format}" "${logging_revamped_plan_status_medium}" "${logging_revamped_plan_status_compact}" ;;
     *) ;;
     esac
     logging_revamped_emit set-option -gq "${logging_revamped_plan_status_option}" "${logging_revamped_plan_status_new}"

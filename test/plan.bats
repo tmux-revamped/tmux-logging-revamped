@@ -112,6 +112,7 @@ lacks() {
   var status-right '#{logging_status} %H:%M #{logging_status}'
   option status_on REC
   option status_off idle
+  var @revamped_breakpoints off
   option menu_key off
 
   # Act
@@ -122,7 +123,7 @@ lacks() {
   [[ "${lines[1]}" == 'set-option -gq status-right #{?pane_pipe,REC,idle} %H:%M #{?pane_pipe,REC,idle}' ]]
 }
 
-@test "plan - a placeholder a tier drops is wrapped in the width conditional and its format kept in an option" {
+@test "plan - a placeholder a tier drops is wrapped in the width conditional and each form kept in its own option" {
   # Arrange
   var status-right '#{logging_status} %H:%M'
   option status_on REC
@@ -135,7 +136,48 @@ lacks() {
 
   # Assert
   [[ "${lines[0]}" == 'set-option -gq @logging_revamped_out_status #{?pane_pipe,REC,idle}' ]]
-  [[ "${lines[1]}" == 'set-option -gq status-right #{?#{e|>=:#{client_width},200},#{E:@logging_revamped_out_status},#{?#{e|>=:#{client_width},120},#{E:@logging_revamped_out_status},}} %H:%M' ]]
+  [[ "${lines[3]}" == 'set-option -gq status-right #{?#{e|>=:#{client_width},200},#{E:@logging_revamped_out_status},#{?#{e|>=:#{client_width},120},#{E:@logging_revamped_out_status_medium},}} %H:%M' ]]
+}
+
+@test "plan - the medium form of the indicator keeps the on text and draws nothing while the pane is not logged" {
+  # Arrange
+  var status-right '#{logging_status}'
+  option status_on 'REC, live'
+  option status_off idle
+  option menu_key off
+
+  # Act
+  planned
+
+  # Assert
+  [[ "${lines[1]}" == 'set-option -gq @logging_revamped_out_status_medium #{?pane_pipe,REC#, live,}' ]]
+}
+
+@test "plan - the compact form of the indicator draws the first character of the on text and nothing while the pane is not logged" {
+  # Arrange
+  var status-right '#{logging_status}'
+  option status_on REC
+  option status_off idle
+  option menu_key off
+
+  # Act
+  planned
+
+  # Assert
+  [[ "${lines[2]}" == 'set-option -gq @logging_revamped_out_status_compact #{?pane_pipe,R,}' ]]
+}
+
+@test "plan - the compact form draws the named mark when the on text starts with a style" {
+  # Arrange
+  var status-right '#{logging_status}'
+  option status_on '#[fg=red]REC'
+  option menu_key off
+
+  # Act
+  planned
+
+  # Assert
+  [[ "${lines[2]}" == 'set-option -gq @logging_revamped_out_status_compact #{?pane_pipe,L,}' ]]
 }
 
 @test "plan - the medium and compact settings and the shared breakpoints replace the defaults" {
@@ -150,7 +192,7 @@ lacks() {
   planned
 
   # Assert
-  [[ "${lines[1]}" == 'set-option -gq status-right [#{?#{e|>=:#{client_width},100},#{E:@logging_revamped_out_status},#{?#{e|>=:#{client_width},80},,#{E:@logging_revamped_out_status}}}]' ]]
+  [[ "${lines[3]}" == 'set-option -gq status-right [#{?#{e|>=:#{client_width},100},#{E:@logging_revamped_out_status},#{?#{e|>=:#{client_width},80},,#{E:@logging_revamped_out_status_compact}}}]' ]]
 }
 
 @test "plan - breakpoints set to off keep the inline format whatever the tiers drop" {
