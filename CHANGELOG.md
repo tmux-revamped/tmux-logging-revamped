@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.1](https://github.com/tmux-revamped/tmux-logging-revamped/compare/v3.1.0...v3.1.1) (2026-12-29)
+
+### Bug Fixes
+
+* drop the fzf preview a person sets for files ([7971238](https://github.com/tmux-revamped/tmux-logging-revamped/commit/7971238537526ade76b45c9ec804fdb19db8051f))
+
 ## [3.1.0](https://github.com/tmux-revamped/tmux-logging-revamped/compare/v3.0.1...v3.1.0) (2026-12-29)
 
 ### Bug Fixes
