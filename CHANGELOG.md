@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.1.0](https://github.com/tmux-revamped/tmux-logging-revamped/compare/v3.0.1...v3.1.0) (2026-12-29)
+
+### Bug Fixes
+
+* **ci:** keep node_modules out of coverage gate ([fe57bf5](https://github.com/tmux-revamped/tmux-logging-revamped/commit/fe57bf5d0a2541f94019acadbfb9d9f514de2e66))
+* offer no file after a fish option's value ([4220fc1](https://github.com/tmux-revamped/tmux-logging-revamped/commit/4220fc11f36ad5bd4018020241b28f676cd3e08c))
+
+### Features
+
+* draw a shorter log mark on narrow clients ([f67fa0d](https://github.com/tmux-revamped/tmux-logging-revamped/commit/f67fa0d443ab3a1f536cf20a81779b75c0dafaff))
+* let narrow clients drop the logging status ([b531a4f](https://github.com/tmux-revamped/tmux-logging-revamped/commit/b531a4fe954ad241a7f21a847565e304ac1bf405))
+
 ## [3.0.1](https://github.com/tmux-revamped/tmux-logging-revamped/compare/v3.0.0...v3.0.1) (2026-12-03)
 
 ### Bug Fixes
