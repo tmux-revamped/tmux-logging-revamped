@@ -638,7 +638,7 @@ logging_revamped_pick() {
   [ -n "${logging_revamped_pick_pattern}" ] || return 0
   logging_revamped_pick_found=$(logging_revamped_matches "${logging_revamped_pick_pattern}")
   [ -n "${logging_revamped_pick_found}" ] || return 0
-  logging_revamped_pick_choice=$(printf '%s\n' "${logging_revamped_pick_found}" | fzf --no-sort --reverse --height=100% 2>/dev/null) || logging_revamped_pick_choice=""
+  logging_revamped_pick_choice=$(printf '%s\n' "${logging_revamped_pick_found}" | fzf --no-sort --reverse --height=100% --no-preview 2>/dev/null) || logging_revamped_pick_choice=""
   [ -n "${logging_revamped_pick_choice}" ] || return 0
   logging_revamped_pick_file="${logging_revamped_pick_choice%%:*}"
   logging_revamped_pick_line="${logging_revamped_pick_choice#*:}"

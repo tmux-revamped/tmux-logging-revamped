@@ -253,6 +253,20 @@ sends() {
   [[ "${output}" == "tmux-a.log:2:two needle"$'\n'"-R +2 -- ${LOGS}/tmux-a.log" ]]
 }
 
+@test "pick - the match picker drops a preview fzf would inherit" {
+  # Arrange
+  log_file tmux-a.log $'one\ntwo needle\nthree'
+  var @logging_revamped_search_pattern needle
+  quiet fzf 'printf "%s\n" "$@" >"'"${BATS_TEST_TMPDIR}"'/fzf.args"; cat >/dev/null'
+
+  # Act
+  tool pick
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  grep -qxF -- '--no-preview' "${BATS_TEST_TMPDIR}/fzf.args"
+}
+
 @test "pick - with no pattern, no match or nothing chosen it opens nothing" {
   # Arrange
   log_file tmux-a.log 'one'
